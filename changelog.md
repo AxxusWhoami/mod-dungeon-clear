@@ -4,6 +4,25 @@ Todos los cambios del upstream sincronizados, agrupados por categoria.
 
 ---
 
+## Sincronizacion 2026-12-02 (commits 484c802 → 92b250f)
+
+### Lider de corrida (eleccion)
+
+- **El lider es siempre el main tank de playerbots**: se elimino el ajuste `DungeonClear.LeaderElection`; la eleccion ahora vive en `DcLeaderElection.h` y sigue al tanque principal que playerbots ya designa. La documentacion aclora los casos muertos y no-tanque donde el main tank no es candidato.
+- Nuevos tests: `TestLeaderElection.cpp`
+
+### Correcciones
+
+- **Engage**: soltar un "sticky" de engage-trash que la banda de corredor ya dejo atras
+- **Karazhan**: seguir los ids de boss ordenados por DBC de AC #28315 (el orden de los bosses cambia con el fix del core)
+- **Compatibilidad de core**: las llamadas de cooldown de hechizos se enrutan a traves de un shim de SpellHistory (`DcSpellCooldownCompat.h`), para compilar contra nucleos con y sin la nueva API de cooldowns
+
+### Otros
+
+- Limpieza de la eleccion de lider en la documentacion de registro y conf
+
+---
+
 ## Sincronizacion 2026-11-10 (commits 75c1c05 → 484c802)
 
 ### Nuevas mazmorras y bandas
