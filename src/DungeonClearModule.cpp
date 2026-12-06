@@ -460,13 +460,23 @@ public:
     // a near-teleport during spectate would hang un-acked in playerbots
     // (its ack path does bot->m_mover->ToPlayer(), null while the mover is
     // the camera dummy). Never vetoes the teleport.
-    bool OnPlayerBeforeTeleport(Player* player, uint32 /*mapid*/, float /*x*/,
+    bool OnPlayerBeforeTeleport(Player* player, uint32 mapid, float /*x*/,
                                 float /*y*/, float /*z*/, float /*orientation*/,
                                 uint32 /*options*/, Unit* /*target*/) override
     {
         if (!DcModule::IsEnabled())
             return true;
         DcSpectator::Stop(player);
+
+        // Fix-S02 (crash): the OTHER side of a follow camera. A watched bot that
+        // leaves the map (end of run, wipe port-out) used to keep every viewer's
+        // farsight / m_seer / shared-vision link pointed at a unit now updated by
+        // ANOTHER map's thread, until the 2 s retarget tick noticed — a
+        // cross-thread access window. Hand those viewers to another bot (or end
+        // their camera) right now, exactly as on logout. Same-map teleports
+        // (rescue ports inside an instance) keep the viewer on the bot.
+        if (player && mapid != player->GetMapId())
+            DcSpectator::NotifyWatchedLoggingOut(player);
         return true;
     }
 

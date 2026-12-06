@@ -10,6 +10,7 @@
 #include <cmath>
 #include <cstddef>
 #include <mutex>
+#include <shared_mutex>
 #include <unordered_map>
 
 #include "Config.h"
@@ -24,11 +25,16 @@
 namespace
 {
     // Per-run override store, keyed by the run's leader-tank GUID. Values are
-    // stored as doubles already clamped/normalised by SetOverride. Accessed only
-    // from the map thread (config reads during the AI tick, and the addon hook's
-    // OnPlayerBeforeSendChatMessage, both run there), so no lock is needed — and
-    // the worker-thread centering path never reaches here because its keys are
-    // server-only (see GetRaw).
+    // stored as doubles already clamped/normalised by SetOverride.
+    //
+    // Fix-S03 (crash): this was documented as map-thread-only and unlocked, but
+    // it is not. Readers are the AI ticks of EVERY map (each map updates on its
+    // own thread), writers are the addon hook (world thread) and ClearRun from
+    // OnPlayerLogout — which fires for bots too, from whatever thread logs them
+    // out. An erase racing a find on an unordered_map is undefined behaviour.
+    // Readers share, writers exclude; the read side is a hash lookup, so the
+    // lock is cheap and uncontended in practice.
+    std::shared_mutex g_overridesMutex;
     std::unordered_map<ObjectGuid, std::unordered_map<std::string, double>> g_overrides;
 
     std::string FullKey(char const* keySuffix)
@@ -309,6 +315,7 @@ namespace
     {
         if (d.playerFacing && !owner.IsEmpty())
         {
+            std::shared_lock<std::shared_mutex> lock(g_overridesMutex);
             auto const runIt = g_overrides.find(owner);
             if (runIt != g_overrides.end())
             {
@@ -342,8 +349,14 @@ namespace
         if (!d.playerFacing || !bot)
             return ObjectGuid::Empty;
 
-        Player* leader = DcLeaderSignal::FindLeaderTank(bot);
-        return leader ? leader->GetGUID() : ObjectGuid::Empty;
+        // Fix-S04: while the tank is dead mid-run FindLeaderTank is null, and
+        // the run's overrides stopped applying until it was rezzed. Fall back to
+        // the run owner (dead or alive) — the same GUID the overrides live under.
+        // The fallback only scans the group when no living leader exists.
+        if (Player* leader = DcLeaderSignal::FindLeaderTank(bot))
+            return leader->GetGUID();
+        Player* owner = DcLeaderSignal::FindRunOwner(bot);
+        return owner ? owner->GetGUID() : ObjectGuid::Empty;
     }
 }
 
@@ -436,7 +449,10 @@ namespace DcSettings
         if (d->type != DcType::Float)
             v = std::round(v);
 
-        g_overrides[runOwner][d->key] = v;
+        {
+            std::unique_lock<std::shared_mutex> lock(g_overridesMutex);
+            g_overrides[runOwner][d->key] = v;
+        }
         LOG_DEBUG("playerbots.dungeonclear",
                   "DcSettings: override {} = {} for run {}", d->key, v,
                   runOwner.ToString());
@@ -445,6 +461,7 @@ namespace DcSettings
 
     void ResetOverride(ObjectGuid runOwner, std::string const& key)
     {
+        std::unique_lock<std::shared_mutex> lock(g_overridesMutex);
         auto const runIt = g_overrides.find(runOwner);
         if (runIt == g_overrides.end())
             return;
@@ -462,11 +479,13 @@ namespace DcSettings
 
     void ClearRun(ObjectGuid runOwner)
     {
+        std::unique_lock<std::shared_mutex> lock(g_overridesMutex);
         g_overrides.erase(runOwner);
     }
 
     bool HasOverride(ObjectGuid runOwner, char const* key)
     {
+        std::shared_lock<std::shared_mutex> lock(g_overridesMutex);
         auto const runIt = g_overrides.find(runOwner);
         if (runIt == g_overrides.end())
             return false;

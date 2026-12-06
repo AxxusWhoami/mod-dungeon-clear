@@ -1389,7 +1389,9 @@ DungeonClear.AdvanceWindowYards = 0.0
 #                                          `.dc test` instance (GM mode on so
 #                                          the run can't see you) and start the
 #                                          follow cam on arrival. `off` ends it.
-#        Neither mode requires a group. Some servers consider detaching the
+#        A normal player may only watch bots of their OWN group, and never in a
+#        battleground or arena; GMs (security >= SEC_GAMEMASTER) may watch any
+#        bot on their map and need no group. Some servers consider detaching the
 #        camera a cheat, so it can be disabled here: with 0, attempting to
 #        spectate is refused with "Spectator mode is disabled on this server."
 #        (an active spectate can still be ended). This is a server-only setting;

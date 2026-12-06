@@ -41,6 +41,7 @@
 #include "Playerbots.h"
 #include "StringFormat.h"
 #include "TemporarySummon.h"
+#include "WorldSession.h"
 
 #include "Ai/Dungeon/DungeonClear/Settings/DcSettings.h"
 #include "Ai/Dungeon/DungeonClear/Util/DcLeaderSignal.h"
@@ -173,12 +174,41 @@ namespace
         }
     }
 
+    // GM-level accounts may watch any bot on their map — that is what
+    // `.dc test watch` (a GM outside the bot party) is built on.
+    bool IsPrivilegedViewer(Player* viewer)
+    {
+        WorldSession* session = viewer->GetSession();
+        return session && session->GetSecurity() >= SEC_GAMEMASTER;
+    }
+
     // Is this bot still worth watching from `viewer`'s seat?
+    //
+    // Fix-S01 (security): the camera used to accept ANY living bot on the
+    // viewer's map. Follow mode works everywhere (farsight), and the follow /
+    // next / prev entry points are SEC_PLAYER, commands at player level, so a
+    // player in a battleground, an arena or the open world could ride an ENEMY
+    // bot and read its position and surroundings. A normal player may now only
+    // watch bots of their own group, and never inside a battleground or arena;
+    // GMs keep the old reach. Every entry point (default seat, roster, name
+    // lookup, cycling, the retarget tick) funnels through here, so this is the
+    // single gate.
     bool IsWatchable(Player* viewer, Player* target)
     {
-        return target && target != viewer && target->IsInWorld() &&
-               target->GetMap() == viewer->GetMap() &&
-               GET_PLAYERBOT_AI(target) && target->IsAlive();
+        if (!target || target == viewer || !target->IsInWorld() ||
+            target->GetMap() != viewer->GetMap() ||
+            !GET_PLAYERBOT_AI(target) || !target->IsAlive())
+            return false;
+
+        if (IsPrivilegedViewer(viewer))
+            return true;
+
+        Map* map = viewer->GetMap();
+        if (!map || map->IsBattlegroundOrArena())
+            return false;
+
+        Group* group = viewer->GetGroup();
+        return group && target->GetGroup() == group;
     }
 }
 

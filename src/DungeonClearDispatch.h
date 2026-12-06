@@ -19,6 +19,23 @@
 
 namespace DungeonClearDispatch
 {
+    // Fix-S04: the run's tank for command dispatch. While the elected leader
+    // tank is DEAD mid-run, FindLeaderTank is null (it only elects living
+    // tanks) and a plain caller returned 0 — the addon panel showed "no tank
+    // bot" for every command during exactly the wipe/rez window it matters
+    // most. Fall back to the run's owner (alive or dead): DC state lives on
+    // the leader's flags, and the leader election keeps the owner stable
+    // across a death, so a `pause` or `skip` typed while the tank is being
+    // rezzed still lands on the run.
+    inline Player* ResolveRunTank(Player* issuer)
+    {
+        if (!issuer)
+            return nullptr;
+        if (Player* leader = DcLeaderSignal::FindLeaderTank(issuer))
+            return leader;
+        return DcLeaderSignal::FindRunOwner(issuer);
+    }
+
     // Dispatch "dc <sub>" to the issuer's group's elected leader tank — the
     // single bot that owns the run for the whole party or raid (see
     // DcLeaderSignal::FindLeaderTank). All DC state lives on the leader, so
@@ -30,7 +47,7 @@ namespace DungeonClearDispatch
         if (!issuer)
             return 0;
 
-        Player* leader = DcLeaderSignal::FindLeaderTank(issuer);
+        Player* leader = ResolveRunTank(issuer);
         if (!leader)
             return 0;
 

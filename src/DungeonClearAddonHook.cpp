@@ -20,6 +20,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <chrono>
+#include <limits>
 #include <unordered_map>
 
 #include "ScriptMgr.h"
@@ -56,7 +57,15 @@ namespace
 
         std::string trimmed = payload;
         if (trimmed.size() > 255)
-            trimmed.resize(255);
+        {
+            // Fix-S05: never split a multi-byte UTF-8 character on the trim —
+            // a half character renders as garbage in the addon panel.
+            std::size_t cut = 255;
+            while (cut > 0 &&
+                   (static_cast<unsigned char>(trimmed[cut]) & 0xC0) == 0x80)
+                --cut;
+            trimmed.resize(cut);
+        }
         std::string const& payloadRef = trimmed;
 
         WorldPacket data;
@@ -190,7 +199,10 @@ namespace
         // without one (it just reports the server defaults so the addon panel
         // can render anywhere); set/reset need an owner to attach the override
         // to and report an error when there's no tank in the group.
-        Player* leader = DcLeaderSignal::FindLeaderTank(player);
+        // Fix-S04: ResolveRunTank falls back to the run owner (alive or dead)
+        // while the elected leader tank is being rezzed, so `set` typed during
+        // that window still lands on the run instead of erroring NOTANK.
+        Player* leader = DungeonClearDispatch::ResolveRunTank(player);
         ObjectGuid const owner = leader ? leader->GetGUID() : ObjectGuid::Empty;
 
         if (subCmd == "sync")
@@ -268,9 +280,14 @@ namespace
         }
 
         // V-04c: The value must be a valid number.
+        // Fix-S07: strict parse. strtod happily consumes hex ("0x1B"),
+        // "infinity"/"nan" spellings and skips leading whitespace; require the
+        // WHOLE param consumed, a finite value, and no hex spelling so the
+        // stored double is exactly what the panel typed.
         char* end = nullptr;
         double const value = std::strtod(valStr.c_str(), &end);
-        if (end == valStr.c_str() || !std::isfinite(value))
+        bool const hexLike = valStr.find_first_of("xX") != std::string::npos;
+        if (end == valStr.c_str() || *end != '\0' || hexLike || !std::isfinite(value))
         {
             SendAddonError(player, "Invalid value for " + key + ".");
             return;
@@ -321,6 +338,9 @@ namespace
         { "set",       1000 },
         { "reset",     2000 },
         { "spectate",  1000 },
+        // Fix-S08: `wing` reloads the wing list server-side; a held-down button
+        // (or a stuck panel) spammed it. Same class of cost as `bosses`.
+        { "wing",      2000 },
     };
 
     // player GUID -> (throttle key -> last-used timestamp)
@@ -366,6 +386,62 @@ namespace
         lastUsed = now;
         return false;
     }
+
+    // Fix-S09: read-only polls (status/bosses) are sent by EVERY panel in a
+    // group on the same heartbeat, so the per-player throttle above still let a
+    // 40-player raid run 40 polls per second per subcommand, each one walking
+    // the tank's boss list. Throttle per GROUP instead — the first poll in the
+    // window is answered for everyone. Bounded and self-purging: a group that
+    // stops polling never accumulates.
+    constexpr std::size_t DC_GROUP_READ_THROTTLE_MAX = 512;
+    constexpr uint32_t DC_GROUP_READ_STALE_MS = 10 * 1000;
+    std::unordered_map<std::string, TimePoint> g_groupReadThrottle;
+
+    bool IsGroupReadThrottled(Player* player, std::string const& subCmd)
+    {
+        Group* group = player->GetGroup();
+        if (!group)
+            return false;
+
+        std::string const key =
+            std::to_string(group->GetGUID().GetRawValue()) + "\t" + subCmd;
+        auto const now = std::chrono::steady_clock::now();
+
+        if (g_groupReadThrottle.size() > DC_GROUP_READ_THROTTLE_MAX)
+        {
+            for (auto it = g_groupReadThrottle.begin();
+                 it != g_groupReadThrottle.end();)
+            {
+                auto const age = std::chrono::duration_cast<std::chrono::milliseconds>(
+                    now - it->second).count();
+                if (age < 0 || static_cast<uint32_t>(age) > DC_GROUP_READ_STALE_MS)
+                    it = g_groupReadThrottle.erase(it);
+                else
+                    ++it;
+            }
+        }
+
+        auto const it = g_groupReadThrottle.find(key);
+        if (it != g_groupReadThrottle.end())
+        {
+            auto const elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
+                now - it->second).count();
+            if (elapsed >= 0 &&
+                static_cast<uint32_t>(elapsed) < (subCmd == "bosses" ? 2000u : 1000u))
+                return true;
+        }
+
+        g_groupReadThrottle[key] = now;
+        return false;
+    }
+
+    // Fix-S06: while the module is disabled, every poll used to get its own
+    // ERROR line — a parked panel spamming its heartbeat flooded chat (and the
+    // client's addon handler). Answer with a NOTICE at most once a minute per
+    // player. NOTICE, not ERROR: the addon must not read it as "the tank left"
+    // and tear the panel down (Fix-I02's rule).
+    constexpr uint32_t DC_DISABLED_NOTICE_MS = 60 * 1000;
+    std::unordered_map<ObjectGuid, TimePoint> g_disabledNotice;
 }
 
 class DungeonClearAddonHookScript : public PlayerScript
@@ -416,6 +492,7 @@ public:
             DcSettings::ClearRun(player->GetGUID());
             // V-07: Clean up throttle state for the departing player.
             g_throttleState.erase(player->GetGUID());
+            g_disabledNotice.erase(player->GetGUID());
         }
     }
 
@@ -448,9 +525,17 @@ public:
         // chat as text). See DcModuleEnable.h.
         if (!DcModule::IsEnabled())
         {
-            SendAddonError(player,
-                           "mod-dungeon-clear is disabled on this server "
-                           "(DungeonClear.Enable = 0).");
+            auto const now = std::chrono::steady_clock::now();
+            auto& last = g_disabledNotice[player->GetGUID()];
+            if (last.time_since_epoch().count() == 0 ||
+                std::chrono::duration_cast<std::chrono::milliseconds>(now - last).count() >=
+                    static_cast<int64_t>(DC_DISABLED_NOTICE_MS))
+            {
+                last = now;
+                SendAddonNotice(player,
+                                "mod-dungeon-clear is disabled on this server "
+                                "(DungeonClear.Enable = 0).");
+            }
             return;
         }
 
@@ -507,34 +592,23 @@ public:
             }
             else if (param.compare(0, 7, "follow\t") == 0)
             {
-                // V-05: "follow\t<name>" — validate the named bot exists and is
-                // in the same instance as the sender.
-                std::string botName = param.substr(7);
-                Player* target = ObjectAccessor::FindPlayerByName(botName, false);
-                if (!target || !GET_PLAYERBOT_AI(target))
+                // Fix-S01: name lookup funnels through the spectator's single
+                // watchability gate (own group for players, any bot on the map
+                // for GMs, never battlegrounds/arenas) — replacing both V-05's
+                // same-map-only check and Fix-I06's tank-only restriction.
+                std::string const botName = param.substr(7);
+                if (botName.empty() || botName.size() > 12)
                 {
-                    SendAddonError(player, "Bot not found: " + botName);
+                    SendAddonError(player, "Invalid bot name.");
                     return;
                 }
-                // Fix-I06: the follow target must be a bot of the SENDER's group
-                // (FindLeaderTank resolves it from the sender), not just any bot
-                // on the same map. Same-map check alone let a player ride an
-                // unrelated bot — and vote-kick it — outside their own group.
-                Player* senderTank = DcLeaderSignal::FindLeaderTank(player);
-                if (!senderTank || target->GetGUID() != senderTank->GetGUID())
+                Player* target = DcSpectator::FindWatchableByName(player, botName);
+                if (!target)
                 {
-                    SendAddonError(player,
-                        "Bot is not this run's tank: " + botName);
+                    SendAddonError(player, "No watchable bot matching: " + botName);
                     return;
                 }
-                if (target->GetMapId() != player->GetMapId() ||
-                    target->GetInstanceId() != player->GetInstanceId())
-                {
-                    SendAddonError(player,
-                        "Bot is not in your instance: " + botName);
-                    return;
-                }
-                ok = DcSpectator::ToggleFollow(player, target, &whyNot);
+                ok = DcSpectator::SeatFollow(player, target, &whyNot);
             }
             else
             {
@@ -571,6 +645,11 @@ public:
             return;
         }
 
+        // Fix-S09: one answered poll per group per window — see the throttle's
+        // note. Only the FIRST poll is dispatched; the rest are dropped.
+        if (readOnly && IsGroupReadThrottled(player, subCmd))
+            return;
+
         // Map subcommand strings to action names.
         std::string action;
         if (subCmd == "on")         action = "dc on";
@@ -601,8 +680,11 @@ public:
             }
 
             char* end = nullptr;
-            long const entry = std::strtol(param.c_str(), &end, 10);
-            if (end == param.c_str() || *end != '\0' || entry <= 0)
+            // Fix-S07: entry ids are uint32; a long on a 32-bit build overflows
+            // into a negative before the range check. Parse wide, then range.
+            long long const entry = std::strtoll(param.c_str(), &end, 10);
+            if (end == param.c_str() || *end != '\0' || entry <= 0 ||
+                entry > static_cast<long long>(std::numeric_limits<uint32>::max()))
             {
                 SendAddonError(player, "Invalid creature entry: " + param);
                 return;

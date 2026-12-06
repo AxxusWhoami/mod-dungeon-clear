@@ -185,19 +185,41 @@ namespace
 
 void DcStatusPublisher::SendAddonMessage(PlayerbotAI* botAI, std::string const& msg)
 {
+    if (!botAI)
+        return;
     Player* bot = botAI->GetBot();
     if (!bot || !bot->GetGroup())
         return;
 
-    std::string const payload = "DC\t" + msg;
+    // Fix-S05: the 3.3.5 client caps an addon chat line at 255 bytes; past that
+    // it truncates or drops it, and a cut tab-delimited row is garbage to the
+    // addon. Long event/boss names in CHAT and BOSS lines can get there. Trim on
+    // a UTF-8 boundary so a multi-byte character (the em dash used in many
+    // lines) is never split.
+    std::string payload = "DC\t" + msg;
+    if (payload.size() > 255)
+    {
+        std::size_t cut = 255;
+        while (cut > 0 && (static_cast<unsigned char>(payload[cut]) & 0xC0) == 0x80)
+            --cut;
+        payload.resize(cut);
+    }
 
-    WorldPacket data;
-    ChatHandler::BuildChatPacket(data, CHAT_MSG_PARTY, LANG_ADDON, bot->GetGUID(),
-                                 ObjectGuid::Empty, payload, CHAT_TAG_NONE,
-                                 bot->GetName());
-
+    // Fix-S05: one packet per receiver, signed with the RECEIVER's own GUID and
+    // name — the same convention DungeonClearAddonHook's SendAddonPayload uses.
+    // Signed with the bot, these frames were rejected by the addon's anti-spoof
+    // filter (it only accepts DC lines whose sender is the player itself), so an
+    // unpatched addon never showed STATUS, BOSS or CHAT pushes.
     for (Player* receiver : botAI->GetRealPlayersInGroup())
+    {
+        if (!receiver)
+            continue;
+        WorldPacket data;
+        ChatHandler::BuildChatPacket(data, CHAT_MSG_PARTY, LANG_ADDON,
+                                     receiver->GetGUID(), ObjectGuid::Empty,
+                                     payload, CHAT_TAG_NONE, receiver->GetName());
         ServerFacade::instance().SendPacket(receiver, &data);
+    }
 }
 std::string DcStatusPublisher::BuildStatusPayload(PlayerbotAI* botAI)
 {
