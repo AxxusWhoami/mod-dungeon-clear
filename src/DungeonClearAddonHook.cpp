@@ -44,14 +44,24 @@
 namespace
 {
     // Send a raw "DC\t..." payload back to the player via the addon channel.
+    // Fix-I05: the 3.3.5 client caps an addon chat message at 255 bytes; over
+    // that it truncates (or the line never renders), and a truncated
+    // tab-delimited frame is a corrupt SETTINGS/STATUS row client-side. Trim
+    // here so every frame we send is deliverable. STATUS free text (stall/
+    // detail) is the usual offender.
     void SendAddonPayload(Player* player, std::string const& payload)
     {
         if (!player)
             return;
 
+        std::string trimmed = payload;
+        if (trimmed.size() > 255)
+            trimmed.resize(255);
+        std::string const& payloadRef = trimmed;
+
         WorldPacket data;
         ChatHandler::BuildChatPacket(data, CHAT_MSG_PARTY, LANG_ADDON, player->GetGUID(),
-                                     ObjectGuid::Empty, payload, CHAT_TAG_NONE,
+                                     ObjectGuid::Empty, payloadRef, CHAT_TAG_NONE,
                                      player->GetName());
 
         ServerFacade::instance().SendPacket(player, &data);
@@ -61,6 +71,15 @@ namespace
     void SendAddonError(Player* player, std::string const& msg)
     {
         SendAddonPayload(player, "DC\tERROR\t" + msg);
+    }
+
+    // Fix-I02: informational notice. The addon used to treat every ERROR as
+    // "the tank bot left the group" and switched the panel OFF; a clamp notice
+    // (or any non-fatal message) must never do that, so it rides in its own
+    // message type. Pre-fix addons ignore the unknown type harmlessly.
+    void SendAddonNotice(Player* player, std::string const& msg)
+    {
+        SendAddonPayload(player, "DC\tNOTICE\t" + msg);
     }
 
     // Tell the addon whether the spectator free-camera is enabled server-side so
@@ -182,7 +201,9 @@ namespace
 
         if (owner.IsEmpty())
         {
-            SendAddonError(player, "No tank bot found in your group.");
+            // Fix-I02: dedicated code so the addon's status teardown only fires
+            // on this condition, not on any "ERROR" the panel provokes.
+            SendAddonPayload(player, "DC\tNOTANK\tNo tank bot found in your group.");
             return;
         }
 
@@ -260,8 +281,11 @@ namespace
         double const clamped = std::clamp(value, def->minVal, def->maxVal);
         if (clamped != value)
         {
-            SendAddonError(player,
-                Acore::StringFormat("{} clamped to {:.1} (range {}-{}).",
+            // Fix-I02: the value IS applied (clamped) — this is information,
+            // not a failure. It used to ride in an ERROR line, which the addon
+            // read as "the tank left mid-run" and tore the panel down with.
+            SendAddonNotice(player,
+                Acore::StringFormat("{} clamped to {:.1f} (range {}-{}).",
                     key, clamped, def->minVal, def->maxVal));
         }
 
@@ -299,19 +323,37 @@ namespace
         { "spectate",  1000 },
     };
 
-    // player GUID -> (subCmd -> last-used timestamp)
+    // player GUID -> (throttle key -> last-used timestamp)
     std::unordered_map<ObjectGuid,
         std::unordered_map<std::string, TimePoint>> g_throttleState;
 
-    bool IsThrottled(Player* player, std::string const& subCmd)
+    // Fix-I01: the throttle key is the subcommand, PLUS the setting key for
+    // set/reset. The addon bulk-applies saved overrides on every zone-in
+    // (PushSettings) and streams a "set" per slider tick; keying the limit on
+    // the subcommand alone discarded every "set" after the first within the
+    // window, so overrides silently failed to apply (the panel showed the
+    // desired value, the server kept the old one). Per-key limiting still caps
+    // a modified client to one write per setting per window.
+    bool IsThrottled(Player* player, std::string const& subCmd,
+                     std::string const& param = "")
     {
         auto it = kCooldowns.find(subCmd);
         if (it == kCooldowns.end())
             return false;
 
+        std::string throttleKey = subCmd;
+        if (subCmd == "set" || subCmd == "reset")
+        {
+            // Only the leading key matters: set's param is "<key>\t<value>",
+            // reset's is "<key>". This keeps distinct keys unthrottled while
+            // still capping spam of one and the same key.
+            std::string const key = param.substr(0, param.find('\t'));
+            throttleKey += "\t" + key;
+        }
+
         auto now = std::chrono::steady_clock::now();
         auto& playerState = g_throttleState[player->GetGUID()];
-        auto& lastUsed = playerState[subCmd];
+        auto& lastUsed = playerState[throttleKey];
 
         if (lastUsed.time_since_epoch().count() != 0)
         {
@@ -431,8 +473,9 @@ public:
         if (subCmd.empty())
             return;
 
-        // V-07: Per-player rate limiting.
-        if (IsThrottled(player, subCmd))
+        // V-07: Per-player rate limiting (Fix-I01: key includes the setting
+        // key for set/reset, so bulk-apply and slider streams survive).
+        if (IsThrottled(player, subCmd, param))
             return;
 
         // Per-run settings overrides (set/reset/sync) are handled in-process
@@ -471,6 +514,17 @@ public:
                 if (!target || !GET_PLAYERBOT_AI(target))
                 {
                     SendAddonError(player, "Bot not found: " + botName);
+                    return;
+                }
+                // Fix-I06: the follow target must be a bot of the SENDER's group
+                // (FindLeaderTank resolves it from the sender), not just any bot
+                // on the same map. Same-map check alone let a player ride an
+                // unrelated bot — and vote-kick it — outside their own group.
+                Player* senderTank = DcLeaderSignal::FindLeaderTank(player);
+                if (!senderTank || target->GetGUID() != senderTank->GetGUID())
+                {
+                    SendAddonError(player,
+                        "Bot is not this run's tank: " + botName);
                     return;
                 }
                 if (target->GetMapId() != player->GetMapId() ||
@@ -582,7 +636,12 @@ public:
         // Dispatch to the tank bot(s) silently (no PlaySound emotes). Relay
         // suppression is handled by OnPlayerCanUseChat — see the note there.
         if (!DungeonClearDispatch::DispatchToTankBots(player, action, param))
-            SendAddonError(player, "No tank bot found in your group.");
+        {
+            // Fix-I02: dedicated code so the addon reverts the panel to OFF only
+            // when the tank bot really is gone from the group.
+            SendAddonPayload(player,
+                "DC\tNOTANK\tNo tank bot found in your group.");
+        }
     }
 };
 

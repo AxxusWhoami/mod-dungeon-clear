@@ -126,3 +126,11 @@ Todos los cambios del upstream sincronizados, agrupados por categoria.
 ## Mejoras propias (no del upstream)
 
 - **Seguridad del addon hook**: 19 correcciones en `DungeonClearAddonHook.cpp` incluyendo validacion de dueno de corrida, validacion de entradas de boss, throttle de comandos, validacion de parametros, y sincronizacion de settings. Estas mejoras se preservan en cada sincronizacion.
+
+### Correcciones de protocolo del addon (2026-12-06)
+
+- **Fix-I01 (throttle por clave)**: el limitador de peticiones ahora distingue cada ajuste en los comandos `set`/`reset`. Antes, aplicar varios ajustes seguidos (o mover un deslizador del panel) descartaba todo menos el primero dentro de la ventana; los ajustes parecian guardarse en el panel pero el servidor conservaba el valor viejo. El limite anti-spam sigue activo, pero por ajuste individual.
+- **Fix-I02 (avisos vs errores)**: los mensajes informativos ya no viajan como "ERROR". El panel del addon interpretaba cualquier ERROR como "el tanque se fue del grupo" y apagaba el panel; el aviso de "valor ajustado al rango" ahora va como NOTICE, y la ausencia de tanque usa un codigo dedicado (NOTANK) para que solo ese caso real apague el panel.
+- **Fix-I05 (limite de 255 bytes)**: el cliente 3.3.5 trunca (o descarta) los mensajes del canal de addon de mas de 255 bytes, y una linea truncada corrompe las filas de ajustes/estado en el panel. Ahora se recortan al enviar.
+- **Fix-I06 (espectador solo al tanque del grupo)**: seguir a un bot por nombre ahora exige que ese bot sea el tanque de TU corrida, no solo que esté en el mismo mapa. Antes un jugador podia montar la camara sobre un bot ajeno — y votar para expulsarlo — fuera de su propio grupo.
+- Ademas se corrigio el formato de porcentaje en el mensaje de ajuste de valor (`.1` → `.1f`).
