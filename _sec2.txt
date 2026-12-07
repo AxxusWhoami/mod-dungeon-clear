@@ -1,0 +1,191 @@
+962:         if (uint32 const wingBoss = ev->panelGatesBossEntry
+963:                                         ? ev->panelGatesBossEntry
+964:                                         : ev->panelSortAfterBossEntry)
+965:         {
+966:             bool inWing = false;
+967:             for (DungeonBossInfo const& info : bosses)
+968:                 if (info.entry == wingBoss)
+969:                 {
+970:                     inWing = true;
+971:                     break;
+972:                 }
+973:             if (!inWing)
+974:                 continue;
+975:         }
+977:         uint32 const latchKey = DungeonEventExecutor::ConditionalLatchKey(ev->id);
+978:         std::string evStatus =
+979:             cleared.count(latchKey) ? "dead"
+980:             : skipped.count(latchKey) ? "skipped"
+981:                                       : "alive";
+982:         std::string const evName = "Event: " + ev->name;
+987:         std::string idxField = "99";
+988:         if (DungeonEventRegistry::IsRoomAggroPreClear(*ev) && haveRoomAggroIndex)
+989:             idxField = roomAggroBossIndex == 0
+990:                            ? "-0.5"
+991:                            : std::to_string(roomAggroBossIndex - 1) + ".5";
+992:         else if (ev->panelGatesBossEntry)
+993:         {
+997:             for (DungeonBossInfo const& info : bosses)
+998:                 if (info.entry == ev->panelGatesBossEntry)
+999:                 {
+1000:                     uint32 const k = BossOrderKey(info);
+1001:                     idxField = k == 0 ? "-0.5" : std::to_string(k - 1) + ".5";
+1002:                     break;
+1003:                 }
+1004:         }
+1005:         else if (ev->panelSortAfterBossEntry)
+1006:         {
+1010:             for (DungeonBossInfo const& info : bosses)
+1011:                 if (info.entry == ev->panelSortAfterBossEntry)
+1012:                 {
+1013:                     idxField = std::to_string(BossOrderKey(info)) + ".5";
+1014:                     break;
+1015:                 }
+1016:         }
+1023:         if (ev->repeatable && evStatus == "alive")
+1024:         {
+1025:             double const evIdx = std::stod(idxField);
+1026:             DungeonBossInfo const* nextBoss = nullptr;
+1027:             for (DungeonBossInfo const& info : bosses)
+1028:             {
+1029:                 if (info.kind != DungeonAnchorKind::Boss || BossOrderKey(info) <= evIdx)
+1030:                     continue;
+1031:                 if (!nextBoss || BossOrderKey(info) < BossOrderKey(*nextBoss))
+1032:                     nextBoss = &info;
+1033:             }
+1034:             if (nextBoss && passedBossRows.count(nextBoss->entry))
+1035:                 evStatus = "dead";
+1036:         }
+1038:         std::ostringstream evMsg;
+1039:         evMsg << "BOSS\t" << latchKey << "\t" << idxField << "\t" << evName << "\t"
+1040:               << evStatus << "\t0\t0\t0\t";
+1041:         DcStatusPublisher::SendAddonMessage(botAI, evMsg.str());
+1043:         if (!silent)
+1044:             DcStatusPublisher::SendAddonMessage(botAI, "CHAT\t" + evName + " [" + evStatus + "]");
+1045:     }
+1047:     DcStatusPublisher::SendAddonMessage(botAI, "BOSS_END");
+1048:     return true;
+1049: }
+1051: bool DcGoAction::Execute(Event event)
+1052: {
+1053:     if (!IsAuthorized(bot, event))
+1054:     {
+1055:         DcRefuse(botAI, bot, "Not authorized to run go command");
+1056:         return false;
+1057:     }
+1060:     if (!DcLeaderSignal::IsDungeonClearLeader(bot))
+1061:         return true;
+1062:     std::string const param = event.getParam();
+1063:     if (param.empty())
+1064:     {
+1065:         DcRefuse(botAI, bot, "Usage: .dc go <boss name or entry>");
+1066:         return false;
+1067:     }
+1069:     bool isNumeric = !param.empty() && std::all_of(param.begin(), param.end(), ::isdigit);
+1070:     std::string query = param;
+1071:     std::transform(query.begin(), query.end(), query.begin(), ::tolower);
+1074:     auto const findIn = [&](std::vector<DungeonBossInfo> const& list) -> DungeonBossInfo const*
+1075:     {
+1076:         if (isNumeric)
+1077:         {
+1078:             uint32 const entry = std::stoul(param);
+1079:             for (auto const& info : list)
+1080:                 if (info.entry == entry)
+1081:                     return &info;
+1082:         }
+1083:         for (auto const& info : list)
+1084:         {
+1085:             std::string name = info.name;
+1086:             std::transform(name.begin(), name.end(), name.begin(), ::tolower);
+1087:             if (name.find(query) != std::string::npos)
+1088:                 return &info;
+1089:         }
+1090:         return nullptr;
+1091:     };
+1093:     std::vector<DungeonBossInfo> bosses = AI_VALUE(std::vector<DungeonBossInfo>, DcKey::DungeonBosses);
+1094:     DungeonBossInfo const* matched = findIn(bosses);
+1101:     bool switchedWing = false;
+1102:     if (!matched && ExplicitWingLayout(bot))
+1103:     {
+1104:         std::vector<DungeonBossInfo> const all = DungeonBossesValue::AllWings(bot);
+1105:         if (DungeonBossInfo const* other = findIn(all))
+1106:             if (DungeonWing const* wing = DungeonWingRegistry::WingOf(bot->GetMapId(), other->entry))
+1107:             {
+1108:                 uint32 const entry = other->entry;
+1109:                 if (!DcRunWing::Set(bot, *wing, DcRunWing::Source::Explicit))
+1110:                 {
+1111:                     DcRefuse(botAI, bot, "Could not switch the run to " + wing->name + ".");
+1112:                     return false;
+1113:                 }
+1114:                 switchedWing = true;
+1115:                 DcStatusPublisher::SendAddonMessage(botAI, "CHAT\tSwitching the run to " + wing->name + ".");
+1116:                 if (!DcRun::Of(context).enabled)
+1117:                     botAI->DoSpecificAction("dc on", Event("dc", "", const_cast<Event&>(event).getOwner()), true);
+1118:                 bosses = AI_VALUE(std::vector<DungeonBossInfo>, DcKey::DungeonBosses);
+1119:                 matched = nullptr;
+1120:                 for (auto const& info : bosses)
+1121:                     if (info.entry == entry)
+1122:                     {
+1123:                         matched = &info;
+1124:                         break;
+1125:                     }
+1126:             }
+1127:     }
+1129:     if (!DcRun::Of(context).enabled)
+1130:     {
+1131:         DcRefuse(botAI, bot, "Dungeon clear is not enabled. Please enable it first.");
+1132:         return false;
+1133:     }
+1142:     if (!matched && !switchedWing)
+1143:     {
+1144:         DcDiffKey const goDifficulty = DcDifficulty::Of(bot->GetMap());
+1145:         for (DungeonEvent const* ev : DungeonEventRegistry::Conditional(bot->GetMapId(), goDifficulty))
+1146:         {
+1147:             bool keyMatch = isNumeric &&
+1148:                 std::stoul(param) == DungeonEventExecutor::ConditionalLatchKey(ev->id);
+1149:             std::string evName = ev->name;
+1150:             std::transform(evName.begin(), evName.end(), evName.begin(), ::tolower);
+1151:             bool nameMatch = !isNumeric && evName.find(query) != std::string::npos;
+1152:             if (!keyMatch && !nameMatch)
+1153:                 continue;
+1155:             if (ev->panelGatesBossEntry)
+1156:                 for (auto const& info : bosses)
+1157:                     if (info.entry == ev->panelGatesBossEntry)
+1158:                     {
+1159:                         matched = &info;
+1160:                         break;
+1161:                     }
+1163:             if (!matched)
+1164:             {
+1165:                 DcRefuse(botAI, bot, ev->name +
+1166:                                  " happens on the way — there's no separate spot to send the tank to.");
+1167:                 return false;
+1168:             }
+1169:             break;
+1170:         }
+1171:     }
+1173:     if (!matched)
+1174:     {
+1175:         DcRefuse(botAI, bot, "Could not find boss matching: " + param);
+1176:         return false;
+1177:     }
+1179:     if (matched->kind == DungeonAnchorKind::Objective &&
+1180:         AI_VALUE(std::unordered_set<uint32>&, DcKey::ClearedAnchors).count(matched->entry))
+1181:     {
+1182:         DcRefuse(botAI, bot, "Objective " + matched->name + " is already done.");
+1183:         return false;
+1184:     }
+1186:     InstanceScript* inst = DcTargeting::GetInstanceScript(bot);
+1187:     uint32 const completedMask = inst ? inst->GetCompletedEncounterMask() : 0u;
+1188:     if (matched->kind == DungeonAnchorKind::Boss &&
+1189:         matched->encounterIndex < 32 && (completedMask & (1u << matched->encounterIndex)))
+1190:     {
+1191:         DcRefuse(botAI, bot, "Boss " + matched->name + " is already dead (encounter complete).");
+1192:         return false;
+1193:     }
+1195:     Map* map = bot->GetMap();
+1196:     bool alive = true;
+1197:     bool present = false;
+1198:     if (map)
+1199:     {
+1200:         for (auto const& kv : map->GetCreatureBySpawnIdStore())

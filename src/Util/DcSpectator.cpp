@@ -44,6 +44,8 @@
 #include "WorldSession.h"
 
 #include "Ai/Dungeon/DungeonClear/Settings/DcSettings.h"
+#include "Ai/Dungeon/DungeonClear/Util/DcLoc.h"
+#include "Ai/Dungeon/DungeonClear/Util/DcLocStrings.h"
 #include "Ai/Dungeon/DungeonClear/Util/DcLeaderSignal.h"
 
 namespace
@@ -141,17 +143,17 @@ namespace
         // entry path is gated — Stop() is always allowed so an in-progress
         // spectate can still be ended if the flag is flipped off mid-session.
         if (!DcSettings::GetBool(player, "SpectateEnable"))
-            return Refuse(whyNot, "Spectator mode is disabled on this server.");
+            return Refuse(whyNot, DcLoc::Str(player, DcLocString::SpectateDisabled));
         if (!player->IsAlive())
-            return Refuse(whyNot, "You are dead.");
+            return Refuse(whyNot, DcLoc::Str(player, DcLocString::YouAreDead));
         if (player->GetVehicle())
-            return Refuse(whyNot, "Cannot spectate while on a vehicle.");
+            return Refuse(whyNot, DcLoc::Str(player, DcLocString::CannotSpectateVehicle));
         if (player->IsInFlight())
-            return Refuse(whyNot, "Cannot spectate while on a flight path.");
+            return Refuse(whyNot, DcLoc::Str(player, DcLocString::CannotSpectateFlightPath));
         if (player->GetCharmGUID())
-            return Refuse(whyNot, "Cannot spectate while controlling another unit.");
+            return Refuse(whyNot, DcLoc::Str(player, DcLocString::CannotSpectateControl));
         if (player->GetViewpoint() && !ownFollowCamera)
-            return Refuse(whyNot, "Cannot spectate while viewing through something else.");
+            return Refuse(whyNot, DcLoc::Str(player, DcLocString::CannotSpectateViewpoint));
         return true;
     }
 
@@ -368,7 +370,7 @@ namespace DcSpectator
     bool SeatFollow(Player* viewer, Player* target, std::string* whyNot)
     {
         if (!viewer)
-            return Refuse(whyNot, "No player.");
+            return Refuse(whyNot, DcLoc::Str(viewer, DcLocString::NoPlayer));
 
         // Not following yet — this is a plain start.
         if (!IsFollowing(viewer))
@@ -377,13 +379,13 @@ namespace DcSpectator
         if (!target)
             target = ResolveWatchTarget(viewer);
         if (!target)
-            return Refuse(whyNot, "No bot here to follow.");
+            return Refuse(whyNot, DcLoc::Str(viewer, DcLocString::NoBotHereToFollow));
         if (!IsWatchable(viewer, target))
-            return Refuse(whyNot, "That target can't be followed from here.");
+            return Refuse(whyNot, DcLoc::Str(viewer, DcLocString::TargetNotFollowable));
 
         ObjectGuid const current = WatchedGuid(viewer);
         if (target->GetGUID() == current)
-            return Refuse(whyNot, "Already watching " + target->GetName() + ".");
+            return Refuse(whyNot, DcLoc::Fmt(viewer, DcLocString::AlreadyWatching, target->GetName()));
 
         // MOVE the camera, never Stop+Start. Stop would restore a GM-mode flip
         // made by `.dc test watch` and drop the flag that records it, so
@@ -397,23 +399,23 @@ namespace DcSpectator
             std::lock_guard<std::mutex> lock(g_mutex);
             auto it = g_spectators.find(viewer->GetGUID());
             if (it == g_spectators.end())
-                return Refuse(whyNot, "Camera ended mid-switch.");
+                return Refuse(whyNot, DcLoc::Str(viewer, DcLocString::CameraEndedMidSwitch));
             it->second.watched = target->GetGUID();
             it->second.retargetAccumMs = 0;
         }
 
-        Announce(viewer, "Now watching " + target->GetName() + ".");
+        Announce(viewer, DcLoc::Fmt(viewer, DcLocString::NowWatching, target->GetName()));
         return true;
     }
 
     bool CycleFollow(Player* viewer, int delta, std::string* whyNot)
     {
         if (!viewer)
-            return Refuse(whyNot, "No player.");
+            return Refuse(whyNot, DcLoc::Str(viewer, DcLocString::NoPlayer));
 
         std::vector<ObjectGuid> const roster = WatchRoster(viewer);
         if (roster.empty())
-            return Refuse(whyNot, "No bots here to watch.");
+            return Refuse(whyNot, DcLoc::Str(viewer, DcLocString::NoBotsHereToWatch));
 
         // Not following yet: cycling is also the cheapest way to START, so take
         // the default seat rather than making the watcher issue two commands.
@@ -440,9 +442,9 @@ namespace DcSpectator
 
         Player* target = ObjectAccessor::FindConnectedPlayer(roster[next]);
         if (!target)
-            return Refuse(whyNot, "That bot is no longer available.");
+            return Refuse(whyNot, DcLoc::Str(viewer, DcLocString::BotNotAvailable));
         if (target->GetGUID() == current)
-            return Refuse(whyNot, "No other bot here to watch.");
+            return Refuse(whyNot, DcLoc::Str(viewer, DcLocString::NoOtherBotHere));
 
         return SeatFollow(viewer, target, whyNot);
     }
@@ -451,10 +453,10 @@ namespace DcSpectator
     {
         std::vector<ObjectGuid> const roster = WatchRoster(viewer);
         if (roster.empty())
-            return "No bots here to watch.";
+            return DcLoc::Str(viewer, DcLocString::NoBotsHereToWatch);
 
         ObjectGuid const current = WatchedGuid(viewer);
-        std::string out = "Watchable bots here (`.dc spectate follow <name>`, or next/prev):";
+        std::string out = DcLoc::Str(viewer, DcLocString::RosterHeader);
         for (ObjectGuid const& guid : roster)
         {
             Player* bot = ObjectAccessor::FindConnectedPlayer(guid);
@@ -464,13 +466,13 @@ namespace DcSpectator
             out += (guid == current) ? "> " : "  ";
             out += bot->GetName();
             if (DcLeaderSignal::IsDungeonClearLeader(bot))
-                out += " (leader tank)";
+                out += DcLoc::Str(viewer, DcLocString::RosterLeaderTank);
             else if (PlayerbotAI::IsTank(bot))
-                out += " (tank)";
-            out += Acore::StringFormat(" — lvl {}, {}% hp", bot->GetLevel(),
-                                       bot->GetMaxHealth()
-                                           ? static_cast<uint32>(bot->GetHealth() * 100 / bot->GetMaxHealth())
-                                           : 0);
+                out += DcLoc::Str(viewer, DcLocString::RosterTank);
+            out += DcLoc::Fmt(viewer, DcLocString::RosterLevelLine, bot->GetLevel(),
+                               bot->GetMaxHealth()
+                                   ? static_cast<uint32>(bot->GetHealth() * 100 / bot->GetMaxHealth())
+                                   : 0);
         }
         return out;
     }
@@ -478,7 +480,7 @@ namespace DcSpectator
     bool Start(Player* player, std::string* whyNot)
     {
         if (!player)
-            return Refuse(whyNot, "No player.");
+            return Refuse(whyNot, DcLoc::Str(player, DcLocString::NoPlayer));
 
         // Follow -> Free is a legitimate one-step switch, and it is the ONLY
         // way a `.dc test watch` GM gets a flyable camera: their body is parked
@@ -489,7 +491,7 @@ namespace DcSpectator
         bool const hadCamera = LookupState(player, prior);
         bool const fromFollow = hadCamera && prior.mode == Mode::Follow;
         if (hadCamera && !fromFollow)
-            return Refuse(whyNot, "Already spectating.");
+            return Refuse(whyNot, DcLoc::Str(player, DcLocString::AlreadySpectating));
 
         if (!CommonStartChecks(player, whyNot, fromFollow))
             return false;
@@ -500,7 +502,7 @@ namespace DcSpectator
         // mechanism Mind Vision uses, and works anywhere.)
         Map* map = player->GetMap();
         if (!map || !map->IsDungeon())
-            return Refuse(whyNot, "Free-fly spectator mode is only available inside a dungeon.");
+            return Refuse(whyNot, DcLoc::Str(player, DcLocString::FreeFlyOnlyInsideDungeon));
 
         // Open the camera ON THE PARTY, not on the body. `.dc test watch` drops
         // the GM's body at the instance ENTRANCE by design and does the actual
@@ -524,7 +526,7 @@ namespace DcSpectator
         TempSummon* dummy = player->SummonCreature(WORLD_TRIGGER,
             spawn, TEMPSUMMON_MANUAL_DESPAWN);
         if (!dummy)
-            return Refuse(whyNot, "Failed to summon the camera.");
+            return Refuse(whyNot, DcLoc::Str(player, DcLocString::FailedToSummonCamera));
 
         dummy->SetFaction(FACTION_FRIENDLY);
         dummy->SetImmuneToAll(true);
@@ -589,7 +591,7 @@ namespace DcSpectator
             // watcher rooted and bookkept against a camera that never existed.
             if (fromFollow)
                 Stop(player);
-            return Refuse(whyNot, "Possession failed.");
+            return Refuse(whyNot, DcLoc::Str(player, DcLocString::PossessionFailed));
         }
 
         // Mandatory: the possess branch just set UNIT_FLAG_DISABLE_MOVE on the
@@ -627,16 +629,15 @@ namespace DcSpectator
             g_activeCount.fetch_add(1, std::memory_order_release);
 
         Announce(player, seat
-            ? "Spectator camera on at " + seat->GetName() +
-                  " — your character stays under bot control. Toggle again to return."
-            : "Spectator camera on — your character stays under bot control. Toggle again to return.");
+            ? DcLoc::Fmt(player, DcLocString::CameraOnSeat, seat->GetName())
+            : DcLoc::Str(player, DcLocString::CameraOn));
         return true;
     }
 
     bool StartFollow(Player* player, Player* target, std::string* whyNot)
     {
         if (!player)
-            return Refuse(whyNot, "No player.");
+            return Refuse(whyNot, DcLoc::Str(player, DcLocString::NoPlayer));
 
         // Read the arrival request's GM-mode flag BEFORE any Stop below: Stop
         // disarms a pending request, and losing this flag would strand the GM
@@ -662,9 +663,9 @@ namespace DcSpectator
         if (!target)
             target = ResolveWatchTarget(player);
         if (!target)
-            return Refuse(whyNot, "No bot here to follow.");
+            return Refuse(whyNot, DcLoc::Str(player, DcLocString::NoBotHereToFollow));
         if (!IsWatchable(player, target))
-            return Refuse(whyNot, "That target can't be followed from here.");
+            return Refuse(whyNot, DcLoc::Str(player, DcLocString::TargetNotFollowable));
 
         // Farsight: the camera rides the target and the client renders its
         // ordinary server-driven movement. No client control is granted, which
@@ -694,8 +695,7 @@ namespace DcSpectator
         }
         g_activeCount.fetch_add(1, std::memory_order_release);
 
-        Announce(player, "Following " + target->GetName() +
-                 " — your view rides the bot. `.dc spectate follow` again to stop.");
+        Announce(player, DcLoc::Fmt(player, DcLocString::FollowingBot, target->GetName()));
         return true;
     }
 
@@ -749,7 +749,7 @@ namespace DcSpectator
         // re-issues movement on its next tick. Per the stale-MoveFollow lesson,
         // only clean up what WE installed — the possession and the dummy.
 
-        Announce(player, "Spectator camera off.");
+        Announce(player, DcLoc::Str(player, DcLocString::CameraOff));
     }
 
     void NotifyWatchedLoggingOut(Player* watched)
@@ -924,7 +924,7 @@ namespace DcSpectator
                 it->second.watched = next->GetGUID();
         }
 
-        Announce(player, "Camera handed off to " + next->GetName() + ".");
+        Announce(player, DcLoc::Fmt(player, DcLocString::CameraHandedOff, next->GetName()));
     }
 
     void BeginBotAiMoverWindow(Player* player)

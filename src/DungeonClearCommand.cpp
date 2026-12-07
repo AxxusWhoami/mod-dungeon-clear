@@ -47,6 +47,8 @@
 #include "Util/DcPlayerbotsConfig.h"
 #include "Util/DcSpectator.h"
 #include "Util/DcWatchHop.h"
+#include "Ai/Dungeon/DungeonClear/Util/DcLoc.h"
+#include "Ai/Dungeon/DungeonClear/Util/DcLocStrings.h"
 #include "Ai/Dungeon/DungeonClear/Settings/DcSettings.h"
 #include "Ai/Dungeon/DungeonClear/Settings/DcSettingsRegistry.h"
 #include "Ai/Dungeon/DungeonClear/Util/DungeonClearUtil.h"
@@ -65,9 +67,9 @@ namespace
         if (DcModule::IsEnabled())
             return false;
 
-        handler->SendSysMessage(
-            "mod-dungeon-clear is disabled on this server (DungeonClear.Enable = 0 "
-            "in mod_dungeon_clear.conf). Set it to 1 and restart the worldserver.");
+        handler->SendSysMessage(DcLoc::Str(
+            handler->GetSession() ? handler->GetSession()->GetPlayer() : nullptr,
+            DcLocString::ModuleDisabled));
         return true;
     }
 
@@ -79,12 +81,12 @@ namespace
         Player* issuer = handler->GetSession() ? handler->GetSession()->GetPlayer() : nullptr;
         if (!issuer)
         {
-            handler->SendSysMessage("This command must be used in-game.");
+            handler->SendSysMessage(DcLoc::Str(issuer, DcLocString::MustBeInGame));
             return true;
         }
 
         if (!DungeonClearDispatch::DispatchToTankBots(issuer, action, param))
-            handler->SendSysMessage("No tank bot found in your group.");
+            handler->SendSysMessage(DcLoc::Str(issuer, DcLocString::NoTankBot));
 
         return true;
     }
@@ -119,7 +121,7 @@ namespace
         Player* issuer = handler->GetSession() ? handler->GetSession()->GetPlayer() : nullptr;
         if (!issuer)
         {
-            handler->SendSysMessage("This command must be used in-game.");
+            handler->SendSysMessage(DcLoc::Str(issuer, DcLocString::MustBeInGame));
             return true;
         }
 
@@ -128,8 +130,7 @@ namespace
         Player* leader = DcLeaderSignal::FindLeaderTank(issuer);
         ObjectGuid const runOwner = leader ? leader->GetGUID() : ObjectGuid::Empty;
 
-        handler->SendSysMessage(
-            "DungeonClear config (effective values; * = addon override, H = heroic default):");
+        handler->SendSysMessage(DcLoc::Str(issuer, DcLocString::ConfigHeader));
         for (DcSettingDef const& d : kDcSettings)
         {
             // confVal reads with no owner, so it never picks up the heroic layer:
@@ -180,7 +181,7 @@ namespace
         Player* issuer = handler->GetSession() ? handler->GetSession()->GetPlayer() : nullptr;
         if (!issuer)
         {
-            handler->SendSysMessage("This command must be used in-game.");
+            handler->SendSysMessage(DcLoc::Str(issuer, DcLocString::MustBeInGame));
             return true;
         }
 
@@ -225,8 +226,7 @@ namespace
                 Player* target = DcSpectator::FindWatchableByName(issuer, name);
                 if (!target)
                 {
-                    handler->PSendSysMessage(
-                        "No watchable bot matching '{}' here. Try `.dc spectate list`.", name);
+                    handler->SendSysMessage(DcLoc::Fmt(issuer, DcLocString::NoWatchableBotMatchingHere, name));
                     return true;
                 }
                 if (!DcSpectator::SeatFollow(issuer, target, &whyNot))
@@ -241,8 +241,7 @@ namespace
 
         if (!sub.empty() && sub != "free")
         {
-            handler->SendSysMessage(
-                "Usage: .dc spectate [follow [name] | next | prev | list]");
+            handler->SendSysMessage(DcLoc::Str(issuer, DcLocString::SpectateUsage));
             return true;
         }
 
@@ -428,10 +427,8 @@ public:
         if (!issuer)
             return true;
 
-        static constexpr char const* kUsage =
-            "Usage: .dc test start <dungeon> [heroic] [size=N|10|25] [level=N] [seed=N] "
-            "[ilvl=N|none] [quality=normal|uncommon|rare|epic|legendary] [trace=1]\n"
-            "   or: .dc test start <dungeon> party=Tank,Heal,Dps1,Dps2,... [heroic] [trace=1]";
+        static std::string const kUsage =
+            DcLoc::Str(nullptr, DcLocString::TestStartUsage);
 
         std::string token;
         std::string party;
@@ -455,7 +452,7 @@ public:
                 gear.ilvl = DcTestGearTiers::ParseIlvl(word.substr(5), &ok);
                 if (!ok)
                 {
-                    handler->SendSysMessage("ilvl must be 1-400, or 'none' for no limit.");
+                    handler->SendSysMessage(DcLoc::Str(nullptr, DcLocString::IlvlRangeError));
                     return true;
                 }
             }
@@ -465,7 +462,7 @@ public:
                 if (gear.quality == 0)
                 {
                     handler->SendSysMessage(
-                        "quality must be normal|uncommon|rare|epic|legendary (or 1-5).");
+                        DcLoc::Str(nullptr, DcLocString::QualityRangeError));
                     return true;
                 }
             }
@@ -506,9 +503,7 @@ public:
             if (level || seed || size || !gear.IsDefault())
             {
                 handler->SendSysMessage(
-                    "level=, seed=, size= and ilvl=/quality= do not apply to party= runs: the level "
-                    "comes from the characters (they are never relevelled or re-geared) and the "
-                    "roster is the comp (its length is the size).");
+                    DcLoc::Str(nullptr, DcLocString::PartyRunNoLevelSeed));
                 return true;
             }
             DcTestRunManager::Instance().StartRoster(issuer, token, party, heroic, &msg, "", nullptr, &runId);
@@ -517,14 +512,14 @@ public:
         {
             if (size && (size < 2 || size > 40))
             {
-                handler->SendSysMessage("size must be 2-40 (presets 10/25).");
+                handler->SendSysMessage(DcLoc::Str(nullptr, DcLocString::SizeRangeError));
                 return true;
             }
             DcTestRunManager::Instance().Start(issuer, token, level, seed, heroic, gear, &msg,
                                                "", nullptr, &runId, size);
         }
         if (trace && !runId.empty() && DcTestRunManager::Instance().EnableTrace(runId))
-            msg += " [trace armed: oracles scored at teardown]";
+            msg += DcLoc::Str(issuer, DcLocString::TraceArmed);
         handler->SendSysMessage(msg);
         return true;
     }
@@ -536,20 +531,20 @@ public:
         std::vector<std::string> const ids = DcLabManager::Instance().ListIds(glob ? *glob : "");
         if (ids.empty())
         {
-            handler->SendSysMessage("No lab scenarios" + (glob ? " matching '" + *glob + "'" : std::string()) +
-                                    " (lab/scenarios; DC_LAB_DIR overrides the location).");
+            handler->SendSysMessage(DcLoc::Fmt(nullptr, DcLocString::LabNoScenarios,
+                glob ? (" matching '" + *glob + "'") : std::string()));
             return true;
         }
-        handler->SendSysMessage(std::to_string(ids.size()) + " lab scenario(s):");
+        handler->SendSysMessage(DcLoc::Fmt(nullptr, DcLocString::LabScenarioCount, ids.size()));
         for (std::string const& id : ids)
         {
             DcLabScenario::Scenario s;
             std::string err;
             if (DcLabManager::Instance().Load(id, s, &err))
-                handler->SendSysMessage("  " + id + (s.knownFailure.empty() ? "" : " [" + s.knownFailure + "]") +
-                                        " — " + s.about);
+                handler->SendSysMessage(DcLoc::Fmt(nullptr, DcLocString::LabScenarioLine, id,
+                    s.knownFailure.empty() ? "" : " [" + s.knownFailure + "]", s.about));
             else
-                handler->SendSysMessage("  " + id + " — LOAD ERROR: " + err);
+                handler->SendSysMessage(DcLoc::Fmt(nullptr, DcLocString::LabScenarioLoadError, id, err));
         }
         return true;
     }
@@ -560,27 +555,25 @@ public:
         std::string err;
         if (!DcLabManager::Instance().Load(id, s, &err))
         {
-            handler->SendSysMessage("lab scenario " + id + ": " + err);
+            handler->SendSysMessage(DcLoc::Fmt(nullptr, DcLocString::LabScenarioError, id, err));
             return true;
         }
-        handler->SendSysMessage(id + ": " + s.about);
-        handler->SendSysMessage(Acore::StringFormat(
-            "  map {}{} {} objective={} start ({:.1f},{:.1f},{:.1f}) radius {:.0f} comp '{}' react {} timeout {}s",
+        handler->SendSysMessage(DcLoc::Fmt(nullptr, DcLocString::LabScenarioAbout, id, s.about));
+        handler->SendSysMessage(DcLoc::Fmt(nullptr, DcLocString::LabScenarioDetail,
             s.mapId, s.dungeon.empty() ? "" : " (" + s.dungeon + ")", s.heroic ? "heroic" : "normal", s.objective,
             s.start.x, s.start.y, s.start.z, s.radius, s.comp.empty() ? "random" : s.comp, s.react, s.timeoutS));
         std::string packs;
         for (auto const& [tag, ids] : s.packs)
             packs += (packs.empty() ? "" : ", ") + tag + "=" + std::to_string(ids.size());
-        handler->SendSysMessage("  packs: " + (packs.empty() ? "-" : packs) + "  synthetic: " +
-                                std::to_string(s.synthetic.size()) + "  injections: " +
-                                std::to_string(s.injections.size()) +
-                                (s.human.slot > 0 ? "  human slot " + std::to_string(s.human.slot) : ""));
+        handler->SendSysMessage(DcLoc::Fmt(nullptr, DcLocString::LabScenarioPacks,
+            packs.empty() ? "-" : packs, s.synthetic.size(), s.injections.size(),
+            s.human.slot > 0 ? DcLoc::Fmt(nullptr, DcLocString::LabScenarioHumanSlot, s.human.slot) : std::string()));
         for (DcLabScenario::Injection const& inj : s.injections)
-            handler->SendSysMessage("    inject " + inj.label);
+            handler->SendSysMessage(DcLoc::Fmt(nullptr, DcLocString::LabScenarioInject, inj.label));
         if (!s.knownFailure.empty())
-            handler->SendSysMessage("  known failure: " + s.knownFailure);
+            handler->SendSysMessage(DcLoc::Fmt(nullptr, DcLocString::LabScenarioKnownFailure, s.knownFailure));
         for (std::string const& w : s.warnings)
-            handler->SendSysMessage("  warning: " + w);
+            handler->SendSysMessage(DcLoc::Fmt(nullptr, DcLocString::LabScenarioWarning, w));
         return true;
     }
 
@@ -604,15 +597,13 @@ public:
                 target = word;
             else
             {
-                handler->SendSysMessage("Usage: .dc lab run <id> | .dc lab batch <glob>  [seed=N] [repeat=N] "
-                                        "[sweep=all|phases|events]");
+                handler->SendSysMessage(DcLoc::Str(nullptr, DcLocString::LabUsage));
                 return true;
             }
         }
         if (target.empty())
         {
-            handler->SendSysMessage("Usage: .dc lab run <id> | .dc lab batch <glob>  [seed=N] [repeat=N] "
-                                    "[sweep=all|phases|events]");
+            handler->SendSysMessage(DcLoc::Str(nullptr, DcLocString::LabUsage));
             return true;
         }
         Player* issuer = ResolveTestIssuer(handler);
@@ -682,7 +673,7 @@ public:
         std::string const name = std::string(playerName);
         if (name.empty())
         {
-            handler->SendSysMessage("Usage: .dc dungeonqueuefill cancel <player>");
+            handler->SendSysMessage(DcLoc::Str(nullptr, DcLocString::QueueFillCancelUsage));
             return true;
         }
 
@@ -705,14 +696,14 @@ public:
         std::string const name = std::string(playerName);
         if (name.empty())
         {
-            handler->SendSysMessage("Usage: .dc dungeonqueuefill test <player>");
+            handler->SendSysMessage(DcLoc::Str(nullptr, DcLocString::QueueFillTestUsage));
             return true;
         }
 
         Player* const target = ObjectAccessor::FindPlayerByName(name, false);
         if (!target)
         {
-            handler->PSendSysMessage("No player named '%s' is online.", name.c_str());
+            handler->SendSysMessage(DcLoc::Fmt(nullptr, DcLocString::NoPlayerNamedOnline, name));
             return true;
         }
 
@@ -747,7 +738,7 @@ public:
         std::string const name = std::string(playerName);
         if (name.empty())
         {
-            handler->SendSysMessage("Usage: .dc bgqueuefill cancel <player>");
+            handler->SendSysMessage(DcLoc::Str(nullptr, DcLocString::BgFillCancelUsage));
             return true;
         }
 
@@ -767,14 +758,14 @@ public:
         std::string const name = std::string(playerName);
         if (name.empty())
         {
-            handler->SendSysMessage("Usage: .dc bgqueuefill test <player>");
+            handler->SendSysMessage(DcLoc::Str(nullptr, DcLocString::BgFillTestUsage));
             return true;
         }
 
         Player* const target = ObjectAccessor::FindPlayerByName(name, false);
         if (!target)
         {
-            handler->PSendSysMessage("No player named '%s' is online.", name.c_str());
+            handler->SendSysMessage(DcLoc::Fmt(nullptr, DcLocString::NoPlayerNamedOnline, name));
             return true;
         }
 
@@ -796,7 +787,7 @@ public:
         if (std::string(selector) == "all" && DcTestPlanManager::Instance().HasActivePlans())
         {
             DcTestPlanManager::Instance().StopAll("stopped via .dc test stop all");
-            handler->SendSysMessage("stopping all test plans");
+            handler->SendSysMessage(DcLoc::Str(nullptr, DcLocString::StoppingAllTestPlans));
         }
         std::string msg;
         DcTestRunManager::Instance().Stop(std::string(selector), &msg);
@@ -837,7 +828,7 @@ public:
         Player* gm = handler->GetSession() ? handler->GetSession()->GetPlayer() : nullptr;
         if (!gm)
         {
-            handler->SendSysMessage("This command must be used in-game.");
+            handler->SendSysMessage(DcLoc::Str(gm, DcLocString::MustBeInGame));
             return true;
         }
 
@@ -850,7 +841,7 @@ public:
             bool const wasActive = DcSpectator::IsActive(gm);
             DcSpectator::Stop(gm);
             if (!wasActive)
-                handler->SendSysMessage("No spectator camera running (any pending watch request is cancelled).");
+                handler->SendSysMessage(DcLoc::Str(gm, DcLocString::NoCameraRunning));
 
             // Leave the instance system the way we found it. A watcher parked
             // inside a finished test copy holds it open and stays saved to it —
@@ -872,7 +863,7 @@ public:
                 {
                     gm->TeleportTo(gm->m_recallMap, gm->m_recallX, gm->m_recallY,
                                    gm->m_recallZ, gm->m_recallO);
-                    handler->SendSysMessage("Returned to where you were before watching.");
+                    handler->SendSysMessage(DcLoc::Str(gm, DcLocString::ReturnedBeforeWatching));
                 }
                 ReleaseWatchBinds(gm, held);
             }
@@ -898,11 +889,11 @@ public:
         Player* tank = ObjectAccessor::FindConnectedPlayer(tankGuid);
         if (!tank || !tank->IsInWorld())
         {
-            handler->SendSysMessage("That run's tank isn't in the world yet — try again in a moment.");
+            handler->SendSysMessage(DcLoc::Str(gm, DcLocString::TankNotInWorld));
             return true;
         }
 
-        handler->PSendSysMessage("Watching {}", msg);
+        handler->SendSysMessage(DcLoc::Fmt(gm, DcLocString::WatchingBot, msg));
 
         Map* tankMap = tank->GetMap();
         Difficulty const tankDiff = tank->GetDifficulty(tankMap->IsRaid());
@@ -958,7 +949,7 @@ public:
         {
             gm->SetGameMaster(true);
             if (!gmModeApplied)
-                handler->SendSysMessage("GM mode enabled so the run doesn't see you (restored when you stop).");
+                handler->SendSysMessage(DcLoc::Str(gm, DcLocString::GmModeEnabled));
             gmModeApplied = true;
         }
 
@@ -1042,7 +1033,7 @@ public:
             // Don't leave a lockout behind for a copy the GM never reached.
             if (plan.bindToTarget && targetSave)
                 ReleaseWatchBinds(gm, {target});
-            handler->SendSysMessage("Teleport into the run's instance was refused.");
+            handler->SendSysMessage(DcLoc::Str(gm, DcLocString::TeleportRefused));
             return true;
         }
 
@@ -1069,7 +1060,7 @@ public:
             DcTestDriver::Readiness const ready = DcTestDriver::Ensure(&why);
             if (ready == DcTestDriver::Readiness::Unavailable)
             {
-                handler->SendSysMessage("Test plan not started: " + why);
+                handler->SendSysMessage(DcLoc::Fmt(gm, DcLocString::TestPlanNotStarted, why));
                 return true;
             }
             issuer = DcTestDriver::Get();  // nullptr while the login is in flight
@@ -1157,15 +1148,14 @@ public:
         if (DcDisabledNotice(handler))
             return true;
 
-        handler->SendSysMessage("Supported test dungeons (.dc test start <token> [heroic]):");
+        handler->SendSysMessage(DcLoc::Str(gm, DcLocString::SupportedTestDungeons));
         for (DcTestDungeonRegistry::Row const& row : DcTestDungeonRegistry::All())
-            handler->SendSysMessage(Acore::StringFormat(
-                "  {:<16} {} (map {}, level {}{}{})", row.token, row.name, row.mapId,
-                row.recommendedLevel,
-                row.heroicLevel ? Acore::StringFormat(", heroic {}", row.heroicLevel)
+            handler->SendSysMessage(DcLoc::Fmt(gm, DcLocString::TestDungeonRow, row.token, row.name,
+                row.mapId, row.recommendedLevel,
+                row.heroicLevel ? DcLoc::Fmt(gm, DcLocString::TestDungeonHeroic, row.heroicLevel)
                                 : std::string(),
                 DcTestDungeonRegistry::IsScenario(row)
-                    ? Acore::StringFormat(", scenario of {}", row.scenarioOf)
+                    ? DcLoc::Fmt(gm, DcLocString::TestDungeonScenario, row.scenarioOf)
                     : std::string()));
         return true;
     }
@@ -1194,25 +1184,24 @@ public:
         DcTestDungeonRegistry::Row const* row = DcTestDungeonRegistry::Find(token);
         if (!row)
         {
-            handler->SendSysMessage("Usage: .dc test gear <dungeon> [heroic] — see .dc test list");
+            handler->SendSysMessage(DcLoc::Str(gm, DcLocString::TestGearUsage));
             return true;
         }
         if (heroic && row->heroicLevel == 0)
         {
-            handler->SendSysMessage(Acore::StringFormat("'{}' has no heroic mode.", row->token));
+            handler->SendSysMessage(DcLoc::Fmt(gm, DcLocString::NoHeroicMode, row->token));
             return true;
         }
 
         uint32 const level = heroic ? row->heroicLevel : row->recommendedLevel;
-        handler->SendSysMessage(Acore::StringFormat(
-            "{}{} at level {} — ilvl= choices (server default is {}):", row->name,
+        handler->SendSysMessage(DcLoc::Fmt(gm, DcLocString::TestGearChoices, row->name,
             heroic ? " heroic" : "", level,
             DC_PB_CONFIG(AutoGearScoreLimit, autoGearScoreLimit) > 0
                 ? std::to_string(DC_PB_CONFIG(AutoGearScoreLimit, autoGearScoreLimit))
                 : std::string("unlimited")));
         for (DcTestGearTiers::Choice const& choice : DcTestGearTiers::Ladder(row->mapId, level))
-            handler->SendSysMessage(Acore::StringFormat("  ilvl={:<4} {}", choice.ilvl, choice.label));
-        handler->SendSysMessage("  ilvl=none  no limit");
+            handler->SendSysMessage(DcLoc::Fmt(gm, DcLocString::GearLadderRow, choice.ilvl, choice.label));
+        handler->SendSysMessage(DcLoc::Str(gm, DcLocString::GearLadderNone));
         return true;
     }
 };

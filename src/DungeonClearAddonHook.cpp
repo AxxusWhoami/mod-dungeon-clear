@@ -37,6 +37,8 @@
 #include "DungeonClearDispatch.h"
 #include "StringFormat.h"
 #include "Util/DcSpectator.h"
+#include "Ai/Dungeon/DungeonClear/Util/DcLoc.h"
+#include "Ai/Dungeon/DungeonClear/Util/DcLocStrings.h"
 #include "Ai/Dungeon/DungeonClear/Settings/DcSettings.h"
 #include "Ai/Dungeon/DungeonClear/Settings/DcSettingsRegistry.h"
 #include "Ai/Dungeon/DungeonClear/Util/DungeonClearUtil.h"
@@ -215,7 +217,7 @@ namespace
         {
             // Fix-I02: dedicated code so the addon's status teardown only fires
             // on this condition, not on any "ERROR" the panel provokes.
-            SendAddonPayload(player, "DC\tNOTANK\tNo tank bot found in your group.");
+            SendAddonPayload(player, "DC\tNOTANK\t" + DcLoc::Str(player, DcLocString::NoTankBot));
             return;
         }
 
@@ -223,7 +225,7 @@ namespace
         if (!IsRunOwner(player))
         {
             SendAddonError(player,
-                "Only the group leader can change dungeon clear settings.");
+                DcLoc::Str(player, DcLocString::OnlyLeaderCanChangeSettings));
             return;
         }
 
@@ -236,13 +238,13 @@ namespace
                 DcSettingDef const* def = FindDcSetting(param);
                 if (!def)
                 {
-                    SendAddonError(player, "Unknown setting: " + param);
+                    SendAddonError(player, DcLoc::Fmt(player, DcLocString::UnknownSetting, param));
                     return;
                 }
                 if (!def->playerFacing)
                 {
                     SendAddonError(player,
-                        "Setting " + param + " is not player-configurable.");
+                        DcLoc::Fmt(player, DcLocString::SettingNotPlayerFacing, param));
                     return;
                 }
             }
@@ -256,7 +258,7 @@ namespace
         auto const sep = param.find('\t');
         if (sep == std::string::npos)
         {
-            SendAddonError(player, "set requires <key> <value>.");
+            SendAddonError(player, DcLoc::Str(player, DcLocString::SetRequiresKeyValue));
             return;
         }
 
@@ -267,7 +269,7 @@ namespace
         DcSettingDef const* def = FindDcSetting(key);
         if (!def)
         {
-            SendAddonError(player, "Unknown setting: " + key);
+            SendAddonError(player, DcLoc::Fmt(player, DcLocString::UnknownSetting, key));
             return;
         }
 
@@ -275,7 +277,7 @@ namespace
         if (!def->playerFacing)
         {
             SendAddonError(player,
-                "Setting " + key + " is not player-configurable.");
+                DcLoc::Fmt(player, DcLocString::SettingNotPlayerFacing, key));
             return;
         }
 
@@ -289,7 +291,7 @@ namespace
         bool const hexLike = valStr.find_first_of("xX") != std::string::npos;
         if (end == valStr.c_str() || *end != '\0' || hexLike || !std::isfinite(value))
         {
-            SendAddonError(player, "Invalid value for " + key + ".");
+            SendAddonError(player, DcLoc::Fmt(player, DcLocString::InvalidValueFor, key));
             return;
         }
 
@@ -302,8 +304,7 @@ namespace
             // not a failure. It used to ride in an ERROR line, which the addon
             // read as "the tank left mid-run" and tore the panel down with.
             SendAddonNotice(player,
-                Acore::StringFormat("{} clamped to {:.1f} (range {}-{}).",
-                    key, clamped, def->minVal, def->maxVal));
+                DcLoc::Fmt(player, DcLocString::ValueClamped, key, clamped, def->minVal, def->maxVal));
         }
 
         std::string err;
@@ -533,8 +534,7 @@ public:
             {
                 last = now;
                 SendAddonNotice(player,
-                                "mod-dungeon-clear is disabled on this server "
-                                "(DungeonClear.Enable = 0).");
+                    DcLoc::Str(player, DcLocString::AddonModuleDisabled));
             }
             return;
         }
@@ -599,13 +599,13 @@ public:
                 std::string const botName = param.substr(7);
                 if (botName.empty() || botName.size() > 12)
                 {
-                    SendAddonError(player, "Invalid bot name.");
+                    SendAddonError(player, DcLoc::Str(player, DcLocString::InvalidBotName));
                     return;
                 }
                 Player* target = DcSpectator::FindWatchableByName(player, botName);
                 if (!target)
                 {
-                    SendAddonError(player, "No watchable bot matching: " + botName);
+                    SendAddonError(player, DcLoc::Fmt(player, DcLocString::NoWatchableBotMatching, botName));
                     return;
                 }
                 ok = DcSpectator::SeatFollow(player, target, &whyNot);
@@ -631,7 +631,7 @@ public:
         // and are exempt.
         if (!IsValidParam(param))
         {
-            SendAddonError(player, "Invalid parameter: contains forbidden characters.");
+            SendAddonError(player, DcLoc::Str(player, DcLocString::InvalidParameterChars));
             return;
         }
 
@@ -675,7 +675,7 @@ public:
             // corresponds to a boss in the tank bot's current instance.
             if (param.empty())
             {
-                SendAddonError(player, "go requires a creature entry id.");
+                SendAddonError(player, DcLoc::Str(player, DcLocString::GoRequiresEntryId));
                 return;
             }
 
@@ -686,14 +686,14 @@ public:
             if (end == param.c_str() || *end != '\0' || entry <= 0 ||
                 entry > static_cast<long long>(std::numeric_limits<uint32>::max()))
             {
-                SendAddonError(player, "Invalid creature entry: " + param);
+                SendAddonError(player, DcLoc::Fmt(player, DcLocString::InvalidCreatureEntry, param));
                 return;
             }
 
             Player* leader = DcLeaderSignal::FindLeaderTank(player);
             if (!leader)
             {
-                SendAddonError(player, "No tank bot found in your group.");
+                SendAddonError(player, DcLoc::Str(player, DcLocString::NoTankBot));
                 return;
             }
 

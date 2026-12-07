@@ -4,6 +4,14 @@ Todos los cambios del upstream sincronizados, agrupados por categoria.
 
 ---
 
+## Internacionalizacion (en curso)
+
+- **Sistema nativo de localizacion**: todos los textos visibles al jugador escritos por el modulo (comandos `.dc`, mensajes del addon, chat de progreso, razones de pausa/desactivacion, espectador, detalles del panel de estado) migran a las tablas nativas de AzerothCore `module_string` (ingles) y `module_string_locale` (traducciones), que ObjectMgr carga en memoria al arrancar. Nueva capa `DcLoc` (Str/Fmt) que resuelve el idioma por sesion del receptor: en las negativas al dueno del bot via el master, y en los CHAT difundidos al grupo via el dueno de la corrida.
+- Localizados hasta ahora: `DungeonClearCommand.cpp`, `DungeonClearAddonHook.cpp`, `DcSpectator.cpp` y `DungeonClearChatActions.cpp` (completo: dc on/off/skip/status/wing/bosses/go/pause/pull). Los tokens de estado del protocolo (`paused`, `pulling`, `fighting_boss`, etc.) y los prefijos `DC\t`/`CHAT\t`/`ERROR\t` se quedan en ingles a proposito: los parsea el addon.
+- Pendiente: acciones de engage/advance, recuperacion rez/stranded, queue fills, managers de test/lab, y el SQL semilla (`module_string.sql` + `module_string_locale.sql` con koKR, frFR, deDE, zhCN, zhTW, esES, esMX, ruRU).
+
+---
+
 ## Sincronizacion 2026-12-02 (commits 484c802 → 92b250f)
 
 ### Lider de corrida (eleccion)
