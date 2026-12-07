@@ -8,8 +8,17 @@ Todos los cambios del upstream sincronizados, agrupados por categoria.
 
 - **Sistema nativo de localizacion**: todos los textos visibles al jugador escritos por el modulo (comandos `.dc`, mensajes del addon, chat de progreso, razones de pausa/desactivacion, espectador, detalles del panel de estado) migran a las tablas nativas de AzerothCore `module_string` (ingles) y `module_string_locale` (traducciones), que ObjectMgr carga en memoria al arrancar. Nueva capa `DcLoc` (Str/Fmt) que resuelve el idioma por sesion del receptor: en las negativas al dueno del bot via el master, y en los CHAT difundidos al grupo via el dueno de la corrida.
 - Localizados todos los sitios del modulo: `DungeonClearCommand.cpp`, `DungeonClearAddonHook.cpp`, `DcSpectator.cpp`, `DungeonClearChatActions.cpp`, la familia engage/advance (`DcEngageActions.cpp`, `DcAdvanceAction.cpp`), utilidades (`DcCombatPurge`, `DcRezRecovery`, `DcStrandedRecovery`, `DungeonClearRoomTrashValue`, `DcStatusPublisher`) y los mensajes de fallo de llenado de colas (RDF/BG). Los tokens de estado del protocolo (`paused`, `pulling`, `fighting_boss`, etc.), los prefijos `DC\t`/`CHAT\t`/`ERROR\t`, la razon maquina `All bosses cleared!` y el sufijo `Type 'dc on'...` se quedan en ingles a proposito: los parsean el addon y el arnes de pruebas.
-- SQL semilla creado: `data/sql/mod-dungeon-clear/module_string.sql` (231 ids en ingles) y `module_string_locale.sql` (231 ids x 8 locales: koKR, frFR, deDE, zhCN, zhTW, esES, esMX, ruRU = 1848 traducciones). Cargar con mysql contra acore_world y recargar en juego con `.reload module_string`.
+- SQL semilla creado: `data/sql/db-world/module_string.sql` (232 ids en ingles) y `module_string_locale.sql` (232 ids x 8 locales: koKR, frFR, deDE, zhCN, zhTW, esES, esMX, ruRU = 1856 traducciones). Cargar con mysql contra acore_world y recargar en juego con `.reload module_string`.
 - Cobertura verificada: todo id usado en C++ existe en el enum `DcLocString` y tiene fila en ambas tablas; ningun locale queda incompleto.
+
+### Correcciones de la capa de localizacion (2026-12-07)
+
+- **Fix-L01 (crash)**: `DcLoc.cpp` ya no llama al getter de 3 argumentos de ObjectMgr para module strings: en fila faltante devuelve un puntero mal tipado que tumba el worldserver al desreferenciar. Ahora `DcLoc::Str` lee la store directamente, cae al ingles (enUS) si el locale del receptor no tiene fila, y si el id falta por completo registra el error una vez por id y devuelve un marcador visible sin llaves (seguro para cualquier `Fmt`).
+- **Fix-L02 (publisher)**: la fase "recovering" del panel de estado ya no muestra el texto en duro: usa la fila `StuckReplanning` traducida.
+- **Fix-L03 (razones de desactivacion)**: los cuatro cierres de corrida por muerte (wipe, sin resurrecter, timeout de rez, muerte sin rez) van via `DcLoc` (ids 141-144), con el sufijo "Type 'dc on'..." dentro de las traducciones; el arnes de pruebas sigue truncando sobre la cadena ya resuelta.
+- **Fix-L04 (atasco de evento)**: nuevo mensaje localizado "No puedo avanzar el evento '{}' solo. Resuelvelo y sigo, o usa `dc skip`." (id 323, `EventCantProgressStalled`), reemplaza el literal en duro en `DcEngageActions.cpp`; el id 150 antiguo se retira como `EventCantProgressLegacy` sin llamadas.
+- **Fix koKR**: la fila del id 5 tenia el formato antiguo `%s`; ahora usa `{}` y la grafia correcta.
+- **Build**: `DcLoc.cpp` ya no incluye cabeceras de locale del core (`LocaleEnUS.h`) que no estan en la ruta de includes de modulos; el fallback de consola usa enUS como indice 0. Los receptores `Player*` de los comandos `.dc test` (`plan start`, `list`, `gear`) estan declarados o pasan `nullptr` explicito.
 
 ---
 
