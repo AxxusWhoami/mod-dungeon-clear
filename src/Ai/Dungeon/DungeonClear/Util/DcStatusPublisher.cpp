@@ -433,7 +433,8 @@ std::string DcStatusPublisher::BuildStatusPayload(PlayerbotAI* botAI)
             else if (phase == "recovering")
             {
                 stateStr = "recovering";
-                detail = "Stuck; replanning the route to " + bossName + ".";
+                // Fix-L02: the id existed (StuckReplanning) but this line stayed English.
+                detail = DcLoc::Fmt(bot, DcLocString::StuckReplanning, bossName);
             }
             else if (phase == "pursuing")
             {

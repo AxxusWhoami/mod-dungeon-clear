@@ -9,7 +9,7 @@
 #include "Define.h"
 
 // Every player-visible dungeon-clear string, keyed by a stable id. The English
-// text for each id lives in data/sql/mod-dungeon-clear/module_string.sql and
+// text for each id lives in data/sql/db-world/module_string.sql and
 // its translations in module_string_locale.sql — never inline in the code.
 // Adding a message: new id here, new row there, done.
 namespace DcLocString
@@ -134,7 +134,7 @@ namespace DcLocString
         DoorOpening = 147,              // %s target
         GateClosedWaiting = 148,
         PausedAtYourRequest = 149,
-        EventCantProgress = 150,        // %s boss
+        EventCantProgressLegacy = 150,  // %s boss (superseded by 323)
         StuckNearNoMobs = 151,          // %s target
         CantPathToBoss = 152,           // %s boss, %s reason
         CantPullBack = 153,             // %s boss
@@ -262,6 +262,7 @@ namespace DcLocString
         NoNextBossLeft = 320,
         MoveNotProgressing = 321,       // %s boss
         NoNavigableRoute = 322,         // pathfinder failure fallback
+        EventCantProgressStalled = 323, // %s event name (Fix-L04)
     };
 }
 

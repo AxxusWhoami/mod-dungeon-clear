@@ -2496,7 +2496,7 @@ bool DcObjectiveArriveAction::Execute(Event /*event*/)
     {
         // The event needs the human (something the bot can't drive). Stall so
         // the player can sort it; they can also `dc skip` past the objective.
-        StallDungeonClear(botAI, DcLoc::Fmt(ChatReader(botAI), DcLocString::EventCantProgress,
+        StallDungeonClear(botAI, DcLoc::Fmt(ChatReader(botAI), DcLocString::EventCantProgressStalled,
                                      next->name));
         return true;
     }
@@ -2683,8 +2683,9 @@ bool DcRunEventAction::Execute(Event /*event*/)
 
     if (outcome == EventDriveOutcome::Stalled)
     {
-        StallDungeonClear(botAI, "I can't progress the event '" + ev->name +
-                                     "' on my own. Sort it and I'll continue, or `dc skip`.");
+        // Fix-L04: localized like every other stall line.
+        StallDungeonClear(botAI,
+            DcLoc::Fmt(ChatReader(botAI), DcLocString::EventCantProgressStalled, ev->name));
         return true;
     }
 
@@ -2797,20 +2798,20 @@ bool DungeonClearDisableOnDeathAction::Execute(Event /*event*/)
     switch (plan.verdict.reason)
     {
         case DcRezDecision::Reason::Wipe:
-            reason = "The party wiped \xe2\x80\x94 dungeon clear disabled. Type 'dc on' when ready to resume.";
+            // Fix-L03: run-end reasons read by the player now go through
+            // DcLoc (ids 141-144 were seeded but unused).
+            reason = DcLoc::Str(ChatReader(botAI), DcLocString::WipedDisabling);
             break;
         case DcRezDecision::Reason::NoRezzer:
-            reason = deadName + " died and no one left alive can resurrect \xe2\x80\x94 dungeon clear "
-                     "disabled. Type 'dc on' when ready to resume.";
+            reason = DcLoc::Fmt(ChatReader(botAI), DcLocString::DiedNoRezzerDisabling, deadName);
             break;
         case DcRezDecision::Reason::TimedOut:
-            reason = "Couldn't get " + deadName + " resurrected in time \xe2\x80\x94 dungeon clear "
-                     "disabled. Type 'dc on' when ready to resume.";
+            reason = DcLoc::Fmt(ChatReader(botAI), DcLocString::RezTimedOutDisabling, deadName);
             break;
         default:
             // Feature off (Reason::Disabled) or a race resolved the deaths
             // between trigger and action — the classic message.
-            reason = deadName + " died \xe2\x80\x94 dungeon clear disabled. Type 'dc on' when ready to resume.";
+            reason = DcLoc::Fmt(ChatReader(botAI), DcLocString::DiedDisabling, deadName);
             break;
     }
 

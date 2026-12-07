@@ -11,7 +11,7 @@ INSERT INTO `module_string_locale` (`module`, `id`, `locale`, `string`) VALUES
 ('mod-dungeon-clear', 2,   'koKR', '이 명령어는 게임 내에서만 사용할 수 있습니다.'),
 ('mod-dungeon-clear', 3,   'koKR', '사용 가능한 방어 전담 봇이 없습니다.'),
 ('mod-dungeon-clear', 4,   'koKR', '런 리더만 사용할 수 있습니다.'),
-('mod-dungeon-clear', 5,   'koKR', '\'%s\'라는 플레이어가 접속 중이 아닙니다.'),
+('mod-dungeon-clear', 5,   'koKR', '\'{}\'라는 플레이어가 접속 중이 아닙니다.'),
 ('mod-dungeon-clear', 6,   'koKR', '매개변수에 잘못된 문자가 있습니다.'),
 ('mod-dungeon-clear', 10,  'koKR', 'DungeonClear 설정 (설정 파일 / 실행 중 적용값):'),
 ('mod-dungeon-clear', 11,  'koKR', '  * DungeonClear.{} = {} (설정 파일 {})'),
@@ -1908,3 +1908,14 @@ INSERT INTO `module_string_locale` (`module`, `id`, `locale`, `string`) VALUES
 
 INSERT INTO `module_string_locale` (`module`, `id`, `locale`, `string`) VALUES
 ('mod-dungeon-clear', 322, 'zhTW', '無可通行的路線');
+
+-- Fix-L04: stalled conditional event
+INSERT INTO `module_string_locale` (`module`, `id`, `locale`, `string`) VALUES
+('mod-dungeon-clear', 323, 'koKR', '이벤트 \'{}\'를 혼자 진행할 수 없습니다. 해결해 주시면 계속하겠습니다. 또는 `dc skip`을 사용하세요.'),
+('mod-dungeon-clear', 323, 'frFR', 'Je n\'arrive pas à faire avancer l\'événement \'{}\' seul. Réglez-le et je continue, ou `dc skip`.'),
+('mod-dungeon-clear', 323, 'deDE', 'Ich komme bei dem Ereignis \'{}\' allein nicht weiter. Kläre es und ich mache weiter, oder `dc skip`.'),
+('mod-dungeon-clear', 323, 'esES', 'No puedo avanzar el evento \'{}\' por mi cuenta. Resuélvelo y continuaré, o usa `dc skip`.'),
+('mod-dungeon-clear', 323, 'esMX', 'No puedo avanzar el evento \'{}\' por mi cuenta. Resuélvelo y continuaré, o usa `dc skip`.'),
+('mod-dungeon-clear', 323, 'ruRU', 'Я не могу сам продвинуть событие \'{}\'. Разберитесь, и я продолжу, или `dc skip`.'),
+('mod-dungeon-clear', 323, 'zhCN', '我无法独自推进事件\'{}\'。处理好后我会继续，或使用 `dc skip`。'),
+('mod-dungeon-clear', 323, 'zhTW', '我無法獨自推進事件\'{}\'。處理好後我會繼續，或使用 `dc skip`。');

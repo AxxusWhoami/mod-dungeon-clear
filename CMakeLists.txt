@@ -20,7 +20,7 @@ AC_ADD_SCRIPT("${CMAKE_CURRENT_LIST_DIR}/src")
 #    where healers chasing DPS onto the ballroom floor aggroed idle packs.)
 # New files added: Util/DcLoc.{h,cpp}, Util/DcLocStrings.h
 #   (module_string / module_string_locale localization layer — see data/sql/
-#    mod-dungeon-clear/.)
+#    db-world/ — the path the core auto-imports).
 
 # New files added: Overrides/KarazhanChessDriver.cpp, Action/DcChessPieceAction.cpp,
 #   Util/DcChessBoard.h, Util/DcChessDecision.h, Util/DcChessConductor.h,
