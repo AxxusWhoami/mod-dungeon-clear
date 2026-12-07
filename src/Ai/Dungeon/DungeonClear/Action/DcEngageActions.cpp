@@ -1053,8 +1053,8 @@ bool DungeonClearEngageBossAction::Execute(Event event)
                      "[DC:{}] wait-at-boss: holding at {} '{}' for the player's resume",
                      bot->GetName(), boss->GetGUID().ToString(), next->name);
             DcStatusPublisher::SendAddonMessage(
-                botAI, "CHAT\tWaiting at " + next->name +
-                           " \xE2\x80\x94 hit Resume when your party is ready.");
+                botAI, "CHAT\t" + DcLoc::Fmt(ChatReader(botAI), DcLocString::WaitingAtBoss,
+                                             next->name));
             botAI->DoSpecificAction("dc status", event, true);
             return true;
         }
@@ -1137,8 +1137,7 @@ bool DungeonClearEngageBossAction::Execute(Event event)
         if (AI_VALUE(DcPullContext&, DcKey::PullContext).abortTarget == boss->GetGUID())
         {
             StallDungeonClear(botAI,
-                "Can't pull " + next->name + " back to safe ground (the drag kept "
-                "failing). Use 'dc skip' to move to the next boss.");
+                DcLoc::Fmt(ChatReader(botAI), DcLocString::CantPullBack, next->name));
             return true;
         }
 
@@ -1329,10 +1328,10 @@ bool DungeonClearClearStalledAction::Execute(Event /*event*/)
         // We're stalled with nothing left to kill. Leave the stall reason in
         // place so `dc status` reports it; the player can `dc skip` or `dc off`.
         std::optional<DungeonBossInfo> next = AI_VALUE(std::optional<DungeonBossInfo>, DcKey::NextDungeonBoss);
-        std::string const target_name = next.has_value() ? next->name : "the next boss";
+        std::string const target_name = next.has_value()
+            ? next->name : DcLoc::Str(ChatReader(botAI), DcLocString::TheNextBoss);
         StallDungeonClear(botAI,
-            "Stuck near " + target_name + " and no reachable mobs left to clear. "
-            "Use 'dc skip' to move on or 'dc off' to stop.");
+            DcLoc::Fmt(ChatReader(botAI), DcLocString::StuckNearNoMobs, target_name));
         context->GetValue<ObjectGuid>(DcKey::FallbackTarget)->Set(ObjectGuid::Empty);
         return false;
     }
@@ -1342,7 +1341,8 @@ bool DungeonClearClearStalledAction::Execute(Event /*event*/)
     if (lastAnnounced != target->GetGUID())
     {
         context->GetValue<ObjectGuid>(DcKey::FallbackTarget)->Set(target->GetGUID());
-        DcStatusPublisher::SendAddonMessage(botAI, "CHAT\tClearing path \xe2\x80\x94 pulling " + std::string(target->GetName()) + ".");
+        DcStatusPublisher::SendAddonMessage(botAI, "CHAT\t" +
+            DcLoc::Fmt(ChatReader(botAI), DcLocString::ClearingPathPulling, target->GetName()));
     }
 
     // The stall stays until this pull is done (top of this action).
@@ -1490,8 +1490,7 @@ namespace
             return;
         }
         if (static_cast<uint32>(now - prog.escortProgressMs) >= DC_ESCORT_DEAD_AIR_MS)
-            StallDungeonClear(botAI, "Escort stalled: I can't keep up with " + whom +
-                                         ". Clear my path and I'll continue, or `dc skip`.");
+            StallDungeonClear(botAI, DcLoc::Fmt(ChatReader(botAI), DcLocString::EscortStalled, whom));
     }
 }
 
@@ -1790,10 +1789,8 @@ bool DungeonClearEngageActionBase::DriveChainStep(DungeonEvent const& ev, EventS
                 return true;
             }
             StallDungeonClear(botAI,
-                              step.swim ? "Tried to swim the passage but got stuck underwater. "
-                                          "Use 'dc skip' to move on."
-                                        : "Got stuck on the crossing at " + ev.name +
-                                              ". Use 'dc skip' to move on.");
+                              step.swim ? DcLoc::Str(ChatReader(botAI), DcLocString::SwimStuck)
+                                        : DcLoc::Fmt(ChatReader(botAI), DcLocString::CrossingStuck, ev.name));
             return true;
     }
     return false;
@@ -2499,8 +2496,8 @@ bool DcObjectiveArriveAction::Execute(Event /*event*/)
     {
         // The event needs the human (something the bot can't drive). Stall so
         // the player can sort it; they can also `dc skip` past the objective.
-        StallDungeonClear(botAI, "I can't progress the event at " + next->name +
-                                     " on my own. Sort it and I'll continue, or `dc skip`.");
+        StallDungeonClear(botAI, DcLoc::Fmt(ChatReader(botAI), DcLocString::EventCantProgress,
+                                     next->name));
         return true;
     }
 
@@ -2511,7 +2508,8 @@ bool DcObjectiveArriveAction::Execute(Event /*event*/)
     if (cleared.insert(next->entry).second)
     {
         ClearStall(context);
-        DcStatusPublisher::SendAddonMessage(botAI, "CHAT\tReached " + next->name + " \xe2\x80\x94 continuing.");
+        DcStatusPublisher::SendAddonMessage(botAI, "CHAT\t" +
+            DcLoc::Fmt(ChatReader(botAI), DcLocString::ReachedObjectiveContinuing, next->name));
         LOG_DEBUG("playerbots.dungeonclear",
                   "[dungeon-clear] {} reached objective '{}' (entry {}) — marked cleared",
                   bot->GetName(), next->name, next->entry);
@@ -2751,7 +2749,8 @@ bool DcRunEventAction::Execute(Event /*event*/)
     if (cleared.insert(DungeonEventExecutor::ConditionalLatchKey(ev->id)).second)
     {
         ClearStall(context);
-        DcStatusPublisher::SendAddonMessage(botAI, "CHAT\tEvent '" + ev->name + "' done \xe2\x80\x94 continuing.");
+        DcStatusPublisher::SendAddonMessage(botAI, "CHAT\t" +
+            DcLoc::Fmt(ChatReader(botAI), DcLocString::EventDoneContinuing, ev->name));
         LOG_DEBUG("playerbots.dungeonclear",
                   "[dungeon-clear] {} completed conditional event '{}' (id {}) — latched",
                   bot->GetName(), ev->name, ev->id);
@@ -2857,12 +2856,11 @@ bool DungeonClearDoorBlockedAction::Execute(Event event)
     std::optional<DungeonBossInfo> next = AI_VALUE(std::optional<DungeonBossInfo>, DcKey::NextDungeonBoss);
     std::string const target = next.has_value() ? next->name : "the next boss";
     std::string const pauseReason =
-        "A door blocks the path to " + target +
-        " and I can't open it. Paused — open it and hit Resume.";
+        DcLoc::Fmt(ChatReader(botAI), DcLocString::DoorPauseBlocked, target);
     std::string const timeoutReason =
-        "The door to " + target +
-        " won't open for me. Paused — open it (or finish its event) and hit Resume.";
-    std::string const openingReason = "Opening the door to " + target + ".";
+        DcLoc::Fmt(ChatReader(botAI), DcLocString::DoorPauseTimeout, target);
+    std::string const openingReason =
+        DcLoc::Fmt(ChatReader(botAI), DcLocString::DoorOpening, target);
 
     ObjectGuid const doorGuid = AI_VALUE(ObjectGuid, DcKey::BlockingDoor);
     GameObject* door = doorGuid.IsEmpty() ? nullptr : botAI->GetGameObject(doorGuid);
@@ -2889,7 +2887,7 @@ bool DungeonClearDoorBlockedAction::Execute(Event event)
     // approach the blocking-door value looks ahead over. The distinction gates
     // the blocked-state watchdog below; see the comment there.
     std::string const waitReason =
-        "A gate has closed on us — waiting for it to open.";
+        DcLoc::Str(ChatReader(botAI), DcLocString::GateClosedWaiting);
 
     auto parkAndStall = [&](bool atDoor)
     {

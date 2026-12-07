@@ -7,8 +7,9 @@ Todos los cambios del upstream sincronizados, agrupados por categoria.
 ## Internacionalizacion (en curso)
 
 - **Sistema nativo de localizacion**: todos los textos visibles al jugador escritos por el modulo (comandos `.dc`, mensajes del addon, chat de progreso, razones de pausa/desactivacion, espectador, detalles del panel de estado) migran a las tablas nativas de AzerothCore `module_string` (ingles) y `module_string_locale` (traducciones), que ObjectMgr carga en memoria al arrancar. Nueva capa `DcLoc` (Str/Fmt) que resuelve el idioma por sesion del receptor: en las negativas al dueno del bot via el master, y en los CHAT difundidos al grupo via el dueno de la corrida.
-- Localizados hasta ahora: `DungeonClearCommand.cpp`, `DungeonClearAddonHook.cpp`, `DcSpectator.cpp` y `DungeonClearChatActions.cpp` (completo: dc on/off/skip/status/wing/bosses/go/pause/pull). Los tokens de estado del protocolo (`paused`, `pulling`, `fighting_boss`, etc.) y los prefijos `DC\t`/`CHAT\t`/`ERROR\t` se quedan en ingles a proposito: los parsea el addon.
-- Pendiente: acciones de engage/advance, recuperacion rez/stranded, queue fills, managers de test/lab, y el SQL semilla (`module_string.sql` + `module_string_locale.sql` con koKR, frFR, deDE, zhCN, zhTW, esES, esMX, ruRU).
+- Localizados todos los sitios del modulo: `DungeonClearCommand.cpp`, `DungeonClearAddonHook.cpp`, `DcSpectator.cpp`, `DungeonClearChatActions.cpp`, la familia engage/advance (`DcEngageActions.cpp`, `DcAdvanceAction.cpp`), utilidades (`DcCombatPurge`, `DcRezRecovery`, `DcStrandedRecovery`, `DungeonClearRoomTrashValue`, `DcStatusPublisher`) y los mensajes de fallo de llenado de colas (RDF/BG). Los tokens de estado del protocolo (`paused`, `pulling`, `fighting_boss`, etc.), los prefijos `DC\t`/`CHAT\t`/`ERROR\t`, la razon maquina `All bosses cleared!` y el sufijo `Type 'dc on'...` se quedan en ingles a proposito: los parsean el addon y el arnes de pruebas.
+- SQL semilla creado: `data/sql/mod-dungeon-clear/module_string.sql` (231 ids en ingles) y `module_string_locale.sql` (231 ids x 8 locales: koKR, frFR, deDE, zhCN, zhTW, esES, esMX, ruRU = 1848 traducciones). Cargar con mysql contra acore_world y recargar en juego con `.reload module_string`.
+- Cobertura verificada: todo id usado en C++ existe en el enum `DcLocString` y tiene fila en ambas tablas; ningun locale queda incompleto.
 
 ---
 

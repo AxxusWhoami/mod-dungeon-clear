@@ -10,6 +10,8 @@
 #include <functional>
 #include <utility>
 
+#include "Ai/Dungeon/DungeonClear/Util/DcLoc.h"
+#include "Ai/Dungeon/DungeonClear/Util/DcLocStrings.h"
 #include "Battleground.h"
 #include "BattlegroundMgr.h"
 #include "BattlegroundQueue.h"
@@ -1252,8 +1254,7 @@ void DcBgQueueFillJob::TickReleasing()
     if (_notifyPlayer)
         if (Player* const player = FindPlayer())
             ChatHandler(player->GetSession())
-                .PSendSysMessage("|cffff8000[Battleground]|r Could not fill your battleground this "
-                                 "time — you are still queued normally.");
+                .PSendSysMessage(DcLoc::Str(player, DcLocString::BgFillFailed).c_str());
 
     LOG_INFO("playerbots.dungeonclear",
              "BGQUEUEFILL {} released after {}s — {} (bots queued: Alliance {}, Horde {})", _id,

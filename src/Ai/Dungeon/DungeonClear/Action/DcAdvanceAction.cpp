@@ -560,7 +560,7 @@ namespace
             swim.Reset();
             DcMovement::ResolveEscortConflict(bot);
             StallDungeonClear(botAI,
-                "Tried to swim across but got stuck underwater. Use 'dc skip' to move on.");
+                DcLoc::Str(ChatReader(botAI), DcLocString::SwimStuck));
             return true;
         }
 
@@ -883,7 +883,7 @@ DungeonClearAdvanceAction::Step DungeonClearAdvanceAction::TryBossNotPresentStal
                      "loaded) -> stalling: genuinely not spawned",
                      bot->GetName(), next->name, distToBoss, DC_BOSS_GRID_LOADED_RANGE);
             StallDungeonClear(botAI,
-                "Can't reach " + next->name + ": not spawned on this map. Use 'dc skip' to move to the next boss.");
+                DcLoc::Fmt(ChatReader(botAI), DcLocString::BossNotSpawned, next->name));
             return Step::ReturnFalse;
         }
         LOG_DEBUG("playerbots.dungeonclear",
@@ -1058,7 +1058,8 @@ DungeonClearAdvanceAction::Step DungeonClearAdvanceAction::DoStuckRecover(Advanc
             LOG_INFO("playerbots.dungeonclear",
                      "[DC:{}] stuck ladder: navmesh-nudge {} of {} near {}",
                      bot->GetName(), appr.nudgeAttempts, DC_MAX_NUDGE_ATTEMPTS, next->name);
-            DcStatusPublisher::SendAddonMessage(botAI, "CHAT\tRepathing around " + next->name + " \xe2\x80\x94 nudging onto the navmesh.");
+            DcStatusPublisher::SendAddonMessage(botAI, "CHAT\t" +
+                DcLoc::Fmt(ChatReader(botAI), DcLocString::RepathingNudge, next->name));
             return Step::ReturnTrue;
         }
         // The third dead-end that never reached the swim: "path didn't make
@@ -1081,8 +1082,7 @@ DungeonClearAdvanceAction::Step DungeonClearAdvanceAction::DoStuckRecover(Advanc
                  "[DC:{}] stuck ladder exhausted near {} ({} nudge(s) bought no ground) -> stalling",
                  bot->GetName(), next->name, nudges);
         StallDungeonClear(botAI,
-            "Stuck near " + next->name + " — not making forward progress. "
-            "I'll try to clear nearby mobs; use 'dc skip' if it persists.");
+            DcLoc::Fmt(ChatReader(botAI), DcLocString::StuckNearNoProgress, next->name));
         return Step::ReturnFalse;
     }
     return Step::ReturnFalse;
@@ -1300,9 +1300,10 @@ DungeonClearAdvanceAction::Step DungeonClearAdvanceAction::DoLongPathUnreachable
     // takes over from here, picking off whatever reachable hostiles
     // remain to potentially unblock the route.
     StallDungeonClear(botAI,
-        "Can't path to " + next->name + ": " +
-        (path.failureReason.empty() ? "no navigable route" : path.failureReason) +
-        ". I'll try to clear intervening mobs; if that doesn't help, 'dc skip' to move on.");
+        DcLoc::Fmt(ChatReader(botAI), DcLocString::CantPathToBoss, next->name,
+                   path.failureReason.empty()
+                       ? DcLoc::Str(ChatReader(botAI), DcLocString::NoNavigableRoute)
+                       : path.failureReason));
     return Step::ReturnFalse;
 }
 
@@ -1749,9 +1750,7 @@ DungeonClearAdvanceAction::Step DungeonClearAdvanceAction::DoHopDoneEscalation(
              "attempts -> stalling",
              bot->GetName(), next->name, engageDist, DC_DONE_NOT_ENGAGED_LIMIT);
     StallDungeonClear(botAI,
-        "Can't reach " + next->name + ": the route dead-ends short of it "
-        "(likely on a ledge or across a gap the navmesh doesn't span). "
-        "Use 'dc skip' to move to the next boss.");
+        DcLoc::Fmt(ChatReader(botAI), DcLocString::DeadEndsShort, next->name));
     return Step::ReturnFalse;
 }
 
@@ -1965,8 +1964,7 @@ DungeonClearAdvanceAction::Step DungeonClearAdvanceAction::DoOffLineRejoin(Advan
     appr.longPathExpiresMs = 0;
     follower = DungeonFollowerState{};
     StallDungeonClear(botAI,
-        "Stuck off the route to " + next->name + " — I can't path back to it from here. "
-        "I'll try to clear nearby mobs; use 'dc skip' if it persists.");
+        DcLoc::Fmt(ChatReader(botAI), DcLocString::StuckNearNoProgress, next->name));
     return Step::ReturnFalse;
 }
 
@@ -2101,8 +2099,7 @@ DungeonClearAdvanceAction::Step DungeonClearAdvanceAction::DoMoveToFallback(Adva
             appr.longPathExpiresMs = 0;
             follower = DungeonFollowerState{};
             StallDungeonClear(botAI,
-                "Stuck near " + next->name + " — I have a path but movement isn't progressing. "
-                "I'll try to clear nearby mobs; use 'dc skip' if it persists.");
+                DcLoc::Fmt(ChatReader(botAI), DcLocString::MoveNotProgressing, next->name));
             return Step::ReturnFalse;
         }
         return Step::ReturnFalse;
@@ -2199,7 +2196,7 @@ bool DungeonClearAdvanceAction::Execute(Event /*event*/)
                  "[DC:{}] advance: no next boss (all dead/skipped) -> stalling",
                  bot->GetName());
         StallDungeonClear(botAI,
-            "Can't find a next boss: all remaining bosses are marked dead or skipped — try 'dc bosses' to inspect.");
+            DcLoc::Str(ChatReader(botAI), DcLocString::NoNextBossLeft));
         return false;
     }
 

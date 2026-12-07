@@ -6,6 +6,8 @@
 #ifndef DC_LOC_STRINGS_H
 #define DC_LOC_STRINGS_H
 
+#include "Define.h"
+
 // Every player-visible dungeon-clear string, keyed by a stable id. The English
 // text for each id lives in data/sql/mod-dungeon-clear/module_string.sql and
 // its translations in module_string_locale.sql — never inline in the code.
@@ -249,13 +251,17 @@ namespace DcLocString
         BossListLine = 308,             // order, name, x, y, z, status token
         ObjectivePrefix = 309,          // %s objective name
         EventPrefix = 310,              // %s event name
-        EventChatLine = 311,            // %s name+prefix, %s status token
         TheBoss = 312,
         ClearingRoomBeforePull = 313,   // %s boss
         Someone = 314,
         EscortStalled = 315,            // %s escortee name
         SwimStuck = 316,
         CrossingStuck = 317,            // %s event name
+        BossNotSpawned = 318,           // %s boss
+        DeadEndsShort = 319,            // %s boss
+        NoNextBossLeft = 320,
+        MoveNotProgressing = 321,       // %s boss
+        NoNavigableRoute = 322,         // pathfinder failure fallback
     };
 }
 

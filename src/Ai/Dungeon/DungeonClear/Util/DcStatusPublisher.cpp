@@ -11,6 +11,8 @@
 #include "DungeonClearMath.h"
 #include "DungeonClearTuning.h"
 #include "Ai/Dungeon/DungeonClear/Settings/DcSettings.h"
+#include "Ai/Dungeon/DungeonClear/Util/DcLoc.h"
+#include "Ai/Dungeon/DungeonClear/Util/DcLocStrings.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -250,7 +252,8 @@ std::string DcStatusPublisher::BuildStatusPayload(PlayerbotAI* botAI)
     DcPullContext const& pull = AI_VALUE(DcPullContext&, DcKey::PullContext);
     uint32 const pullDecision = static_cast<uint32>(pull.decision);
     uint32 const pullPhase = static_cast<uint32>(pull.phase);
-    std::string const bossName = next.has_value() ? next->name : "the boss";
+    std::string const bossName =
+        next.has_value() ? next->name : DcLoc::Str(bot, DcLocString::TheBoss);
 
     if (enabled && paused)
     {
@@ -262,7 +265,9 @@ std::string DcStatusPublisher::BuildStatusPayload(PlayerbotAI* botAI)
         // reassurance line. Fall back to a generic hold if no reason was stamped.
         stateStr = "paused";
         std::string const& pauseReason = DcRun::Of(context).pauseReason;
-        detail = pauseReason.empty() ? "holding position" : pauseReason;
+        detail = pauseReason.empty()
+                     ? DcLoc::Str(bot, DcLocString::HoldingPosition)
+                     : pauseReason;
     }
     else if (enabled && bot && pullMode && DcLeaderSignal::IsPullPhaseHolding(pullPhase))
     {
@@ -271,13 +276,14 @@ std::string DcStatusPublisher::BuildStatusPayload(PlayerbotAI* botAI)
         stateStr = "pulling";
         // A line-of-sight pull (ranged pack) is called out so the player knows the
         // tank is deliberately dragging the casters out of sight, not just kiting.
-        char const* losTag = pull.losPull ? " (out of line of sight)" : "";
         if (pullPhase == static_cast<uint32>(DcPullPhase::Returning))
             detail = pull.losPull
-                         ? "Pulling the ranged pack back to camp, out of line of sight."
-                         : "Pulling the pack back to camp.";
+                         ? DcLoc::Str(bot, DcLocString::PullingPackBackLos)
+                         : DcLoc::Str(bot, DcLocString::PullingPackBack);
         else
-            detail = std::string("Pulling — party holding at camp") + losTag + ".";
+            detail = DcLoc::Fmt(
+                bot, DcLocString::PullingPartyHolding,
+                pull.losPull ? DcLoc::Str(bot, DcLocString::PullLosTag) : std::string());
     }
     else if (enabled && bot)
     {
@@ -310,14 +316,15 @@ std::string DcStatusPublisher::BuildStatusPayload(PlayerbotAI* botAI)
             if (currentTarget && next.has_value() && currentTarget->GetEntry() == next->entry)
             {
                 stateStr = "fighting_boss";
-                detail = "Engaging " + bossName + ".";
+                detail = DcLoc::Fmt(bot, DcLocString::FightingBoss, bossName);
             }
             else
             {
                 stateStr = "fighting_trash";
                 detail = (currentTarget && !currentTarget->GetName().empty())
-                             ? ("Fighting " + currentTarget->GetName() + ".")
-                             : "Clearing trash from the path.";
+                             ? DcLoc::Fmt(bot, DcLocString::FightingTrash,
+                                          currentTarget->GetName())
+                             : DcLoc::Str(bot, DcLocString::ClearingTrashPath);
             }
         }
         // "Blocked by a door" must be LIVE truth, not cache residue: the
@@ -349,7 +356,8 @@ std::string DcStatusPublisher::BuildStatusPayload(PlayerbotAI* botAI)
         {
             stateStr = "looting";
             std::string const who = DcPartyState::DescribePartyLooting(bot);
-            detail = who.empty() ? "Collecting loot." : (who + ".");
+            detail = who.empty() ? DcLoc::Str(bot, DcLocString::CollectingLoot)
+                                 : (who + ".");
         }
         // Smart Rest: the latch IS the recovery wait — read it (never update;
         // the between-pulls gate owns updates) and name who is still short of
@@ -358,7 +366,8 @@ std::string DcStatusPublisher::BuildStatusPayload(PlayerbotAI* botAI)
         {
             stateStr = "resting";
             std::string const who = DcSmartRest::DescribeWait(bot);
-            detail = who.empty() ? "Resting the party." : (who + ".");
+            detail = who.empty() ? DcLoc::Str(bot, DcLocString::RestingParty)
+                                 : (who + ".");
         }
         // Status display must use the SAME spread the advance gate enforces, or
         // the tank parks at the limit while still reporting "En route" instead
@@ -376,7 +385,8 @@ std::string DcStatusPublisher::BuildStatusPayload(PlayerbotAI* botAI)
             std::string const who = DcPartyState::DescribePartyNotReady(bot, rest.minHp, rest.minMp,
                                                                             gate.maxSpread, gate.anchor,
                                                                             gate.maxTankGap);
-            detail = who.empty() ? "Waiting for the party to recover." : (who + ".");
+            detail = who.empty() ? DcLoc::Str(bot, DcLocString::RecoveringMember)
+                                 : (who + ".");
         }
         else if (!stall.empty())
         {
@@ -391,7 +401,7 @@ std::string DcStatusPublisher::BuildStatusPayload(PlayerbotAI* botAI)
         else if (DcTargeting::IsRoomClearActive(bot, context))
         {
             stateStr = "clearing_room";
-            detail = "Clearing the room before pulling " + bossName + ".";
+            detail = DcLoc::Fmt(bot, DcLocString::ClearingRoomBeforePull, bossName);
         }
         else
         {
@@ -417,7 +427,8 @@ std::string DcStatusPublisher::BuildStatusPayload(PlayerbotAI* botAI)
             if (runningEvent)
             {
                 stateStr = "event";
-                detail = "Running event: " + runningEvent->name + ".";
+                detail = DcLoc::Fmt(bot, DcLocString::RunningEvent,
+                                    runningEvent->name);
             }
             else if (phase == "recovering")
             {
@@ -427,29 +438,38 @@ std::string DcStatusPublisher::BuildStatusPayload(PlayerbotAI* botAI)
             else if (phase == "pursuing")
             {
                 stateStr = "pursuing";
-                detail = "Closing in on " + bossName + ".";
+                detail = DcLoc::Fmt(bot, DcLocString::ClosingInOn, bossName);
             }
             else if (next.has_value() && (!routeReady || phase == "planning route"))
             {
                 // A boss is selected but no route to it is cached yet: the tank
                 // is between picking the target and its first path build.
                 stateStr = "pathing";
-                detail = "Plotting a route to " + bossName + ".";
+                detail = DcLoc::Fmt(bot, DcLocString::PlottingRoute, bossName);
             }
             else if (phase == "swimming")
             {
                 stateStr = "moving";
-                detail = next.has_value() ? ("Swimming toward " + bossName + ".") : "Swimming.";
+                detail =
+                    next.has_value()
+                        ? DcLoc::Fmt(bot, DcLocString::SwimmingToward, bossName)
+                        : DcLoc::Str(bot, DcLocString::Swimming);
             }
             else if (phase == "moving" || bot->isMoving())
             {
                 stateStr = "moving";
-                detail = next.has_value() ? ("En route to " + bossName + ".") : "Advancing.";
+                detail =
+                    next.has_value()
+                        ? DcLoc::Fmt(bot, DcLocString::EnRouteTo, bossName)
+                        : DcLoc::Str(bot, DcLocString::Advancing);
             }
             else
             {
                 stateStr = "idle";
-                detail = next.has_value() ? ("Holding near " + bossName + ".") : "Idle.";
+                detail =
+                    next.has_value()
+                        ? DcLoc::Fmt(bot, DcLocString::HoldingNear, bossName)
+                        : DcLoc::Str(bot, DcLocString::Idle);
             }
         }
     }

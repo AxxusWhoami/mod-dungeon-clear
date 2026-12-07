@@ -22,6 +22,8 @@
 #include "Ai/Dungeon/DungeonClear/Data/RoomAggroRegistry.h"
 #include "Ai/Dungeon/DungeonClear/Settings/DcSettings.h"
 #include "Ai/Dungeon/DungeonClear/Util/DcEngageGeometry.h"
+#include "Ai/Dungeon/DungeonClear/Util/DcLoc.h"
+#include "Ai/Dungeon/DungeonClear/Util/DcLocStrings.h"
 #include "Ai/Dungeon/DungeonClear/Util/DcLeaderSignal.h"
 #include "Ai/Dungeon/DungeonClear/Util/DcStatusPublisher.h"
 #include "Ai/Dungeon/DungeonClear/Util/DcTargeting.h"
@@ -363,8 +365,8 @@ GuidVector DungeonClearRoomTrashValue::Calculate()
         {
             noteSent = true;
             DcStatusPublisher::SendAddonMessage(
-                botAI, "CHAT\tCouldn't fully clear the room before " + next->name +
-                           " — pulling anyway (some adds will join).");
+                botAI, "CHAT\t" +
+                    DcLoc::Fmt(bot, DcLocString::CouldntClearRoomPulling, next->name));
         }
         LOG_INFO("playerbots.dungeonclear",
                  "[DC:{}] room-clear gave up on {} ({} left after {}s) -> pulling boss",

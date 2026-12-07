@@ -11,6 +11,8 @@
 #include <optional>
 #include <utility>
 
+#include "Ai/Dungeon/DungeonClear/Util/DcLoc.h"
+#include "Ai/Dungeon/DungeonClear/Util/DcLocStrings.h"
 #include "Group.h"
 #include "LFGMgr.h"
 #include "Log.h"
@@ -1221,8 +1223,7 @@ void DcDungeonQueueFillJob::TickReleasing()
     if (_notifyPlayer)
         if (Player* const player = FindPlayer())
             ChatHandler(player->GetSession())
-                .PSendSysMessage("|cffff8000[Dungeon Finder]|r Could not fill your group this "
-                                 "time — you are still queued normally.");
+                .PSendSysMessage(DcLoc::Str(player, DcLocString::DfFillFailed).c_str());
 
     LOG_INFO("playerbots.dungeonclear", "QUEUEFILL {} released after {}s — {}", _id,
              _totalMs / 1000, _releaseReason.empty() ? "done" : _releaseReason);

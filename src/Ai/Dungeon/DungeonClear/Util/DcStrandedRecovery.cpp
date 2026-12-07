@@ -18,6 +18,8 @@
 #include "Ai/Dungeon/DungeonClear/Util/DcRun.h"
 #include "Ai/Dungeon/DungeonClear/Util/DcRunProgress.h"
 #include "Ai/Dungeon/DungeonClear/Util/DcStatusPublisher.h"
+#include "Ai/Dungeon/DungeonClear/Util/DcLoc.h"
+#include "Ai/Dungeon/DungeonClear/Util/DcLocStrings.h"
 #include "Ai/Dungeon/DungeonClear/Util/DcStrandedDecision.h"
 #include "Ai/Dungeon/DungeonClear/Util/DcTargeting.h"
 
@@ -382,7 +384,8 @@ namespace DcStrandedRecovery
 
         DcStatusPublisher::SendAddonMessage(
             leaderAI,
-            "CHAT\tRescued " + std::to_string(moved) +
-                (moved == 1 ? " stuck party member." : " stuck party members."));
+            "CHAT\t" + (moved == 1
+                            ? DcLoc::Str(leader, DcLocString::RescuedOneMember)
+                            : DcLoc::Fmt(leader, DcLocString::RescuedMembers, moved)));
     }
 }

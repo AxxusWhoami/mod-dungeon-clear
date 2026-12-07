@@ -19,6 +19,9 @@
 
 #include "Define.h"
 
+#include "Ai/Dungeon/DungeonClear/Util/DcLoc.h"
+#include "Ai/Dungeon/DungeonClear/Util/DcLocStrings.h"
+
 class PlayerbotAI;
 class Player;
 class Unit;
@@ -146,6 +149,21 @@ namespace DcActionShared
     // Resolve the per-class pull opener to a spell id the TANK has trained, or
     // nullopt. Used by the engage walk-in (EngageDirect) and the advanced pull.
     std::optional<ResolvedPullSpell> ResolvePullSpell(PlayerbotAI* botAI, Player* bot);
+
+    // The locale a CHAT push should be WRITTEN in: the run owner's master (the
+    // receivers are the masters in the group), else the bot itself when it has
+    // no master — the bot's own session is a bot session, so its locale falls
+    // back to the realm default inside DcLoc::Str. Shared because both the
+    // chat-action family and the engage/advance family push localized CHAT.
+    inline Player* ChatReader(PlayerbotAI* botAI)
+    {
+        Player* b = botAI ? botAI->GetBot() : nullptr;
+        if (!b)
+            return nullptr;
+        if (Player* master = botAI->GetMaster())
+            return master;
+        return b;
+    }
 
     // The one success reason: DisableDungeonClear called with exactly this
     // string means the run ended because every boss died. Shared so the

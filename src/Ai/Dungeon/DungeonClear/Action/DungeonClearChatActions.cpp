@@ -53,7 +53,8 @@ namespace
     // real player can read still goes to chat only, so normal play stays quiet.
     // Locale the CHAT pushes read in: the run owner (the bot's own session is
     // a bot session — the receivers are the master(s) in the group), or the
-    // realm default when the bot has no master.
+    // realm default when the bot has no master. Lives in DcActionShared —
+    // the engage/advance family pushes localized CHAT too.
     Player* ChatReader(PlayerbotAI* botAI)
     {
         Player* b = botAI ? botAI->GetBot() : nullptr;
@@ -126,7 +127,7 @@ namespace
     std::string FirstDeadName(Player* bot)
     {
         if (!bot)
-            return "Someone";
+            return DcLoc::Str(bot, DcLocString::Someone);
         if (bot->isDead())
             return bot->GetName();
         if (Group* group = bot->GetGroup())
@@ -142,7 +143,7 @@ namespace
                     return member->GetName();
             }
         }
-        return "Someone";
+        return DcLoc::Str(bot, DcLocString::Someone);
     }
 
     // Forcefully halt the tank's in-flight DC navigation when DC is turned off,
@@ -439,7 +440,7 @@ bool DcOnAction::Execute(Event event)
     // Say which wing was picked: a bare `dc on` at the shared Blackrock Spire
     // portal means LBRS, and `dc on ubrs` is the way to the other half.
     std::string const wingNote = runWing ? " — " + runWing->name : "";
-    DcStatusPublisher::SendAddonMessage(botAI,
+    DcStatusPublisher::SendAddonMessage(botAI, "CHAT\t" +
         DcLoc::Fmt(ChatReader(botAI), DcLocString::DungeonClearEnabled, wingNote, target));
 
     // Trigger instant status addon message update
@@ -521,7 +522,7 @@ bool DcSkipAction::Execute(Event event)
             context->GetValue<std::unordered_set<uint32>&>(DcKey::Skipped)->Get().insert(latchKey);
             context->GetValue<std::string&>(DcKey::StallReason)->Get().clear();
             context->GetValue<std::string&>(DcKey::LastSaidReason)->Get().clear();
-            DcStatusPublisher::SendAddonMessage(botAI,
+            DcStatusPublisher::SendAddonMessage(botAI, "CHAT\t" +
                 DcLoc::Fmt(ChatReader(botAI), DcLocString::SkippedEvent, ev->name));
             botAI->DoSpecificAction("dc status", event, true);
             return true;
@@ -560,13 +561,13 @@ bool DcSkipAction::Execute(Event event)
 
     if (after.has_value())
     {
-        DcStatusPublisher::SendAddonMessage(botAI,
+        DcStatusPublisher::SendAddonMessage(botAI, "CHAT\t" +
             DcLoc::Fmt(ChatReader(botAI), DcLocString::SkippedBossHeadingTo, current->name, after->name));
     }
     else
     {
-        DcStatusPublisher::SendAddonMessage(botAI,
-            DcLoc::Str(ChatReader(botAI), DcLocString::SkippedBossNoBossesLeft) + " " + current->name);
+        DcStatusPublisher::SendAddonMessage(botAI, "CHAT\t" +
+            DcLoc::Fmt(ChatReader(botAI), DcLocString::SkippedBossNoBossesLeft, current->name));
         DcRun::Of(context).enabled = false;
         DcStatusPublisher::UnmarkActiveTank(bot->GetGUID());
     }
@@ -596,7 +597,7 @@ bool DcStatusAction::Execute(Event event)
     if (!silent)
     {
         Player* const reader = ChatReader(botAI);
-        DcStatusPublisher::SendAddonMessage(botAI,
+        DcStatusPublisher::SendAddonMessage(botAI, "CHAT\t" +
             DcLoc::Fmt(reader, DcLocString::DungeonClearStatusLine,
                        DcLoc::Str(reader, enabled ? DcLocString::StatusOn : DcLocString::StatusOff),
                        next.has_value() ? next->name : DcLoc::Str(reader, DcLocString::StatusNone),
@@ -646,7 +647,7 @@ bool DcWingAction::Execute(Event event)
     }
 
     DungeonWing const* current = DcRunWing::Resolve(bot);
-    DcStatusPublisher::SendAddonMessage(botAI,
+    DcStatusPublisher::SendAddonMessage(botAI, "CHAT\t" +
         DcLoc::Fmt(ChatReader(botAI), DcLocString::WingStatus,
                    current ? current->name + " (" + current->token + ")"
                            : DcLoc::Str(ChatReader(botAI), DcLocString::StatusNone),
@@ -1141,7 +1142,7 @@ bool DcGoAction::Execute(Event event)
                     return false;
                 }
                 switchedWing = true;
-                DcStatusPublisher::SendAddonMessage(botAI,
+                DcStatusPublisher::SendAddonMessage(botAI, "CHAT\t" +
                     DcLoc::Fmt(ChatReader(botAI), DcLocString::SwitchingRunToWing, wing->name));
                 if (!DcRun::Of(context).enabled)
                     botAI->DoSpecificAction("dc on", Event("dc", "", const_cast<Event&>(event).getOwner()), true);
@@ -1277,7 +1278,7 @@ bool DcGoAction::Execute(Event event)
     // (see HaltAllMovement) so the tank doesn't coast down the old path first.
     HaltAllMovement(bot);
 
-    DcStatusPublisher::SendAddonMessage(botAI,
+    DcStatusPublisher::SendAddonMessage(botAI, "CHAT\t" +
         DcLoc::Fmt(ChatReader(botAI), DcLocString::TargetingBoss, matched->name));
 
     botAI->DoSpecificAction("dc status", event, true);
@@ -1343,7 +1344,7 @@ bool DcPauseAction::Execute(Event event)
         if (bot && !bot->IsInCombat())
             HaltAllMovement(bot);
 
-        DcStatusPublisher::SendAddonMessage(botAI,
+        DcStatusPublisher::SendAddonMessage(botAI, "CHAT\t" +
             DcLoc::Str(ChatReader(botAI), DcLocString::DungeonClearPaused));
         botAI->DoSpecificAction("dc status", event, true);
         return true;
@@ -1366,7 +1367,7 @@ bool DcPauseAction::Execute(Event event)
     std::optional<DungeonBossInfo> next = AI_VALUE(std::optional<DungeonBossInfo>, DcKey::NextDungeonBoss);
     std::string const target = next.has_value() ? next->name
                                                 : DcLoc::Str(ChatReader(botAI), DcLocString::TheNextBoss);
-    DcStatusPublisher::SendAddonMessage(botAI,
+    DcStatusPublisher::SendAddonMessage(botAI, "CHAT\t" +
         DcLoc::Fmt(ChatReader(botAI), DcLocString::ResumedHeadingTo, target));
     botAI->DoSpecificAction("dc status", event, true);
     return true;
@@ -1393,7 +1394,7 @@ bool DcResumeOnDoorOpenedAction::Execute(Event event)
     std::optional<DungeonBossInfo> next = AI_VALUE(std::optional<DungeonBossInfo>, DcKey::NextDungeonBoss);
     std::string const target = next.has_value() ? next->name
                                                 : DcLoc::Str(ChatReader(botAI), DcLocString::TheNextBoss);
-    DcStatusPublisher::SendAddonMessage(botAI,
+    DcStatusPublisher::SendAddonMessage(botAI, "CHAT\t" +
         DcLoc::Fmt(ChatReader(botAI), DcLocString::DoorOpenedResuming, target));
     botAI->DoSpecificAction("dc status", event, true);
     return true;

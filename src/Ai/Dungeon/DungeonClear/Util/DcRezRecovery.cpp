@@ -11,6 +11,8 @@
 #include "Ai/Dungeon/DungeonClear/DcValueKeys.h"
 #include "Ai/Dungeon/DungeonClear/Settings/DcSettings.h"
 #include "Ai/Dungeon/DungeonClear/Util/DcCombatFlag.h"
+#include "Ai/Dungeon/DungeonClear/Util/DcLoc.h"
+#include "Ai/Dungeon/DungeonClear/Util/DcLocStrings.h"
 #include "Ai/Dungeon/DungeonClear/Util/DcLeaderSignal.h"
 #include "Ai/Dungeon/DungeonClear/Util/DcRun.h"
 #include "Ai/Dungeon/DungeonClear/Util/DcRunWing.h"
@@ -300,7 +302,8 @@ namespace
                 if (run.rezAnnounceMs)
                     if (PlayerbotAI* botAI = GET_PLAYERBOT_AI(bot))
                         DcStatusPublisher::SendAddonMessage(
-                            botAI, "CHAT\tParty restored \xe2\x80\x94 resuming.");
+                            botAI, "CHAT\t" +
+                                DcLoc::Str(bot, DcLocString::PartyRestoredResuming));
                 run.rezPendingSinceMs = 0;
                 run.rezAnnounceMs = 0;
             }
@@ -535,22 +538,22 @@ namespace
                 // The one case where the run neither holds nor ends: nothing can raise
                 // them here, so the survivors keep clearing and the corpse comes back
                 // up when the encounter releases (or at the end of the run).
-                line = plan.targetName + " died and the encounter won't allow a "
-                       "resurrection \xe2\x80\x94 carrying on without them.";
+                line = DcLoc::Fmt(bot, DcLocString::RezBlockedEncounter,
+                                  plan.targetName);
             else if (unsafeStandDown)
-                line = plan.targetName + " died among enemies we haven't pulled \xe2\x80\x94 "
-                       "carrying on without them rather than walk into the pack.";
+                line = DcLoc::Fmt(bot, DcLocString::RezUnsafeEnemies,
+                                  plan.targetName);
             else if (plan.verdict.reason == DcRezDecision::Reason::WaitingOnHuman)
-                line = plan.targetName + " died \xe2\x80\x94 waiting for you to resurrect them (" +
-                       std::to_string(in.timeoutMs / 1000) + "s).";
+                line = DcLoc::Fmt(bot, DcLocString::RezWaitingYouTimeout,
+                                  plan.targetName, in.timeoutMs / 1000);
             else if (plan.verdict.reason == DcRezDecision::Reason::NoRezzerInFight)
                 // No rezzer elected — there is none left. The hold is only until the
                 // fight ends, at which point the verdict becomes the classic disable.
-                line = plan.targetName + " died and no one left can resurrect \xe2\x80\x94 "
-                       "finishing this fight first.";
+                line = DcLoc::Fmt(bot, DcLocString::RezNoOneLeftFight,
+                                  plan.targetName);
             else
-                line = plan.targetName + " died \xe2\x80\x94 " + plan.rezzerName +
-                       " is coming to resurrect them.";
+                line = DcLoc::Fmt(bot, DcLocString::RezComingFor,
+                                  plan.targetName, plan.rezzerName);
             if (PlayerbotAI* botAI = GET_PLAYERBOT_AI(bot))
                 DcStatusPublisher::SendAddonMessage(botAI, "CHAT\t" + line);
             LOG_INFO("playerbots.dungeonclear",
@@ -909,8 +912,7 @@ namespace DcRezRecovery
 
         if (PlayerbotAI* botAI = GET_PLAYERBOT_AI(bot))
             DcStatusPublisher::SendAddonMessage(
-                botAI, "CHAT	The raid wiped — regrouping at the entrance "
-                       "and continuing.");
+                botAI, "CHAT\t" + DcLoc::Str(bot, DcLocString::WipedRegrouping));
         return true;
     }
 
@@ -920,15 +922,15 @@ namespace DcRezRecovery
         if (plan.verdict.outcome != DcRezDecision::Outcome::Hold)
             return "";
         if (plan.verdict.reason == DcRezDecision::Reason::WaitingOnHuman)
-            return "Waiting for you to resurrect " + plan.targetName + ".";
+            return DcLoc::Fmt(bot, DcLocString::RezWaitingForYou, plan.targetName);
         if (plan.verdict.reason == DcRezDecision::Reason::BlockedWaiting)
-            return "Can't resurrect " + plan.targetName +
-                   " while the encounter is in progress.";
+            return DcLoc::Fmt(bot, DcLocString::RezCantDuringEncounter,
+                              plan.targetName);
         // No rezzer is elected on this hold, so rezzerName is empty (the panel
         // read " is coming to resurrect X.").
         if (plan.verdict.reason == DcRezDecision::Reason::NoRezzerInFight)
-            return "No one left can resurrect " + plan.targetName +
-                   " \xe2\x80\x94 finishing this fight first.";
-        return plan.rezzerName + " is coming to resurrect " + plan.targetName + ".";
+            return DcLoc::Fmt(bot, DcLocString::RezNoOneLeftAtAll, plan.targetName);
+        return DcLoc::Fmt(bot, DcLocString::RezComing, plan.rezzerName,
+                          plan.targetName);
     }
 }

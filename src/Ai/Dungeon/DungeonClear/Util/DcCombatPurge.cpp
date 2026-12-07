@@ -32,6 +32,8 @@
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
 #include "Timer.h"
+#include "Ai/Dungeon/DungeonClear/Util/DcLoc.h"
+#include "Ai/Dungeon/DungeonClear/Util/DcLocStrings.h"
 #include "Unit.h"
 
 namespace
@@ -240,8 +242,10 @@ namespace DcCombatPurge
 
         if (PlayerbotAI* leaderAI = GET_PLAYERBOT_AI(leader))
             DcStatusPublisher::SendAddonMessage(
-                leaderAI, "CHAT\tBroke combat with " + std::to_string(cleared) +
-                              (cleared == 1 ? " unreachable enemy." : " unreachable enemies."));
+                leaderAI, "CHAT\t" +
+                (cleared == 1
+                     ? DcLoc::Str(leader, DcLocString::BrokeCombatOneUnreachable)
+                     : DcLoc::Fmt(leader, DcLocString::BrokeCombatUnreachable, cleared)));
 
         return cleared;
     }
