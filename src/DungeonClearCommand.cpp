@@ -1060,7 +1060,7 @@ public:
             DcTestDriver::Readiness const ready = DcTestDriver::Ensure(&why);
             if (ready == DcTestDriver::Readiness::Unavailable)
             {
-                handler->SendSysMessage(DcLoc::Fmt(gm, DcLocString::TestPlanNotStarted, why));
+                handler->SendSysMessage(DcLoc::Fmt(nullptr, DcLocString::TestPlanNotStarted, why));
                 return true;
             }
             issuer = DcTestDriver::Get();  // nullptr while the login is in flight
@@ -1148,6 +1148,7 @@ public:
         if (DcDisabledNotice(handler))
             return true;
 
+        Player* gm = handler->GetSession() ? handler->GetSession()->GetPlayer() : nullptr;
         handler->SendSysMessage(DcLoc::Str(gm, DcLocString::SupportedTestDungeons));
         for (DcTestDungeonRegistry::Row const& row : DcTestDungeonRegistry::All())
             handler->SendSysMessage(DcLoc::Fmt(gm, DcLocString::TestDungeonRow, row.token, row.name,
@@ -1169,6 +1170,7 @@ public:
         if (DcDisabledNotice(handler))
             return true;
 
+        Player* gm = handler->GetSession() ? handler->GetSession()->GetPlayer() : nullptr;
         std::string token;
         bool heroic = false;
         std::istringstream in{std::string(args)};
