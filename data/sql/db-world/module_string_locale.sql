@@ -2021,15 +2021,6 @@ INSERT INTO `module_string_locale` (`module`, `id`, `locale`, `string`) VALUES
 ('mod-dungeon-clear', 334, 'zhCN', '你不是这次清本的队长。'),
 ('mod-dungeon-clear', 334, 'zhTW', '你不是這次清本的隊長。');
 INSERT INTO `module_string_locale` (`module`, `id`, `locale`, `string`) VALUES
-('mod-dungeon-clear', 335, 'koKR', '생물 {}은(는) 이 인스턴스의 우두머리가 아닙니다.'),
-('mod-dungeon-clear', 335, 'frFR', 'La créature {} n\'est pas un boss de cette instance.'),
-('mod-dungeon-clear', 335, 'deDE', 'Die Kreatur {} ist kein Boss in dieser Instanz.'),
-('mod-dungeon-clear', 335, 'esES', 'La criatura {} no es un jefe de esta mazmorra.'),
-('mod-dungeon-clear', 335, 'esMX', 'La criatura {} no es un jefe de esta mazmorra.'),
-('mod-dungeon-clear', 335, 'ruRU', 'Существо {} не является боссом этого подземелья.'),
-('mod-dungeon-clear', 335, 'zhCN', '生物 {} 不是这个副本中的首领。'),
-('mod-dungeon-clear', 335, 'zhTW', '生物 {} 不是這個副本中的首領。');
-INSERT INTO `module_string_locale` (`module`, `id`, `locale`, `string`) VALUES
 ('mod-dungeon-clear', 336, 'koKR', 'pull에는 \'off\', \'on\' 또는 \'dynamic\'이 필요합니다.'),
 ('mod-dungeon-clear', 336, 'frFR', 'pull exige \'off\', \'on\' ou \'dynamic\'.'),
 ('mod-dungeon-clear', 336, 'deDE', 'pull verlangt \'off\', \'on\' oder \'dynamic\'.'),

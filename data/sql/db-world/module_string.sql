@@ -249,7 +249,6 @@ INSERT INTO `module_string` (`module`, `id`, `string`) VALUES
 ('mod-dungeon-clear', 332, '{}{} is looting'),
 ('mod-dungeon-clear', 333, 'Recovering a fallen party member.'),
 ('mod-dungeon-clear', 334, 'You are not the leader of this dungeon clear.'),
-('mod-dungeon-clear', 335, 'Creature {} is not a boss in this instance.'),
 ('mod-dungeon-clear', 336, 'pull requires \'off\', \'on\', or \'dynamic\'.'),
 ('mod-dungeon-clear', 337, 'unknown setting'),
 ('mod-dungeon-clear', 338, 'setting is not overridable'),

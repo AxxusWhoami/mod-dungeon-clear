@@ -278,7 +278,6 @@ namespace DcLocString
 
         // ==== addon panel errors (DungeonClearAddonHook / DcSettings) ====
         NotRunOwnerPanel = 334,
-        CreatureNotBossHere = 335,      // %s entry as typed
         PullModeArgRequired = 336,
         SettingUnknownGeneric = 337,
         SettingNotOverridable = 338,
