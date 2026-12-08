@@ -237,7 +237,7 @@ INSERT INTO `module_string` (`module`, `id`, `string`) VALUES
 ('mod-dungeon-clear', 320, 'Can\'t find a next boss: all remaining bosses are marked dead or skipped — try dc bosses to inspect.'),
 ('mod-dungeon-clear', 321, 'Stuck near {} — I have a path but movement isn\'t progressing. I\'ll try to clear nearby mobs; use dc skip if it persists.'),
 ('mod-dungeon-clear', 322, 'no navigable route'),
-('mod-dungeon-clear', 323, 'I can\'t progress the event \'{}\' on my own. Sort it and I\'ll continue, or `dc skip`.',
+('mod-dungeon-clear', 323, 'I can\'t progress the event \'{}\' on my own. Sort it and I\'ll continue, or `dc skip`.'),
 ('mod-dungeon-clear', 324, 'Waiting on {}{}.'),
 ('mod-dungeon-clear', 325, ' +{} more'),
 ('mod-dungeon-clear', 326, 'out of range'),
