@@ -640,8 +640,7 @@ public:
         bool const readOnly = (subCmd == "status" || subCmd == "bosses");
         if (!readOnly && !IsRunOwner(player))
         {
-            SendAddonError(player,
-                "You are not the leader of this dungeon clear.");
+            SendAddonError(player, DcLoc::Str(player, DcLocString::NotRunOwnerPanel));
             return;
         }
 
@@ -661,8 +660,7 @@ public:
             // V-06: Validate the pull parameter is one of the three allowed values.
             if (param != "off" && param != "on" && param != "dynamic")
             {
-                SendAddonError(player,
-                    "pull requires 'off', 'on', or 'dynamic'.");
+                SendAddonError(player, DcLoc::Str(player, DcLocString::PullModeArgRequired));
                 return;
             }
             action = "dc pull";
@@ -699,8 +697,7 @@ public:
 
             if (!IsValidBossEntry(leader, static_cast<uint32>(entry)))
             {
-                SendAddonError(player,
-                    "Creature " + param + " is not a boss in this instance.");
+                SendAddonError(player, DcLoc::Fmt(player, DcLocString::CreatureNotBossHere, param));
                 return;
             }
 

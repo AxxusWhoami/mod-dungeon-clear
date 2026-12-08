@@ -8,7 +8,7 @@ Todos los cambios del upstream sincronizados, agrupados por categoria.
 
 - **Sistema nativo de localizacion**: todos los textos visibles al jugador escritos por el modulo (comandos `.dc`, mensajes del addon, chat de progreso, razones de pausa/desactivacion, espectador, detalles del panel de estado) migran a las tablas nativas de AzerothCore `module_string` (ingles) y `module_string_locale` (traducciones), que ObjectMgr carga en memoria al arrancar. Nueva capa `DcLoc` (Str/Fmt) que resuelve el idioma por sesion del receptor: en las negativas al dueno del bot via el master, y en los CHAT difundidos al grupo via el dueno de la corrida.
 - Localizados todos los sitios del modulo: `DungeonClearCommand.cpp`, `DungeonClearAddonHook.cpp`, `DcSpectator.cpp`, `DungeonClearChatActions.cpp`, la familia engage/advance (`DcEngageActions.cpp`, `DcAdvanceAction.cpp`), utilidades (`DcCombatPurge`, `DcRezRecovery`, `DcStrandedRecovery`, `DungeonClearRoomTrashValue`, `DcStatusPublisher`) y los mensajes de fallo de llenado de colas (RDF/BG). Los tokens de estado del protocolo (`paused`, `pulling`, `fighting_boss`, etc.), los prefijos `DC\t`/`CHAT\t`/`ERROR\t`, la razon maquina `All bosses cleared!` y el sufijo `Type 'dc on'...` se quedan en ingles a proposito: los parsean el addon y el arnes de pruebas.
-- SQL semilla creado: `data/sql/db-world/module_string.sql` (232 ids en ingles) y `module_string_locale.sql` (232 ids x 8 locales: koKR, frFR, deDE, zhCN, zhTW, esES, esMX, ruRU = 1856 traducciones). Cargar con mysql contra acore_world y recargar en juego con `.reload module_string`.
+- SQL semilla creado: `data/sql/db-world/module_string.sql` (248 ids en ingles) y `module_string_locale.sql` (248 ids x 8 locales: koKR, frFR, deDE, zhCN, zhTW, esES, esMX, ruRU = 1984 traducciones). Cargar con mysql contra acore_world y recargar en juego con `.reload module_string`.
 - Cobertura verificada: todo id usado en C++ existe en el enum `DcLocString` y tiene fila en ambas tablas; ningun locale queda incompleto.
 
 ### Correcciones de la capa de localizacion (2026-12-07)
@@ -19,6 +19,14 @@ Todos los cambios del upstream sincronizados, agrupados por categoria.
 - **Fix-L04 (atasco de evento)**: nuevo mensaje localizado "No puedo avanzar el evento '{}' solo. Resuelvelo y sigo, o usa `dc skip`." (id 323, `EventCantProgressStalled`), reemplaza el literal en duro en `DcEngageActions.cpp`; el id 150 antiguo se retira como `EventCantProgressLegacy` sin llamadas.
 - **Fix koKR**: la fila del id 5 tenia el formato antiguo `%s`; ahora usa `{}` y la grafia correcta.
 - **Build**: `DcLoc.cpp` ya no incluye cabeceras de locale del core (`LocaleEnUS.h`) que no estan en la ruta de includes de modulos; el fallback de consola usa enUS como indice 0. Los receptores `Player*` de los comandos `.dc test` (`plan start`, `list`, `gear`) estan declarados o pasan `nullptr` explicito.
+
+### Cobertura completa de la localizacion (2026-12-08)
+
+- Barrido final de textos en ingles visibles al jugador; 16 ids nuevos (324-339) en enum + ambas semillas:
+  - Frases de espera del panel de estado, antes en duro en `DcPartyState` y `DcSmartRest`: "Waiting on X (out of range / low HP / low mana)", "Smart Rest: waiting on X (hp/mana %)", "+N mas", "X esta saqueando" y el fallback de recuperacion de rez "Recuperando a un miembro del grupo caido."
+  - Errores del panel del addon (`DungeonClearAddonHook`): "no eres el lider", "la criatura {} no es un jefe de esta mazmorra" y "pull requiere off/on/dynamic"; y los tres errores de `DcSettings` que el panel muestra (ajuste desconocido / no modificable / sin corrida activa), resueltos con locale de reino (consola).
+- Verificado: 248 ids en enum sin duplicados = 248 filas enUS = 1984 traducciones (248 x 8), sin huecos ni ids huerfanos; ningun sitio de jugador queda con literal en duro.
+- Los tokens de maquina/protocolo y los mensajes solo-de-log siguen en ingles a proposito (razones internas de fase, trazas, lineas de testdeck).
 
 ---
 

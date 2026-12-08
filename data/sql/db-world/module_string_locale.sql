@@ -1919,3 +1919,149 @@ INSERT INTO `module_string_locale` (`module`, `id`, `locale`, `string`) VALUES
 ('mod-dungeon-clear', 323, 'ruRU', 'Я не могу сам продвинуть событие \'{}\'. Разберитесь, и я продолжу, или `dc skip`.'),
 ('mod-dungeon-clear', 323, 'zhCN', '我无法独自推进事件\'{}\'。处理好后我会继续，或使用 `dc skip`。'),
 ('mod-dungeon-clear', 323, 'zhTW', '我無法獨自推進事件\'{}\'。處理好後我會繼續，或使用 `dc skip`。');
+
+-- Panel wait phrases + addon panel errors (ids 324-339)
+INSERT INTO `module_string_locale` (`module`, `id`, `locale`, `string`) VALUES
+('mod-dungeon-clear', 324, 'koKR', '{}{}을(를) 기다리는 중.'),
+('mod-dungeon-clear', 324, 'frFR', 'J\'attends {}{}.'),
+('mod-dungeon-clear', 324, 'deDE', 'Warte auf {}{}.'),
+('mod-dungeon-clear', 324, 'esES', 'Esperando a {}{}.'),
+('mod-dungeon-clear', 324, 'esMX', 'Esperando a {}{}.'),
+('mod-dungeon-clear', 324, 'ruRU', 'Ожидаю {}{}.'),
+('mod-dungeon-clear', 324, 'zhCN', '等待 {}{}。'),
+('mod-dungeon-clear', 324, 'zhTW', '等待 {}{}。');
+INSERT INTO `module_string_locale` (`module`, `id`, `locale`, `string`) VALUES
+('mod-dungeon-clear', 325, 'koKR', ' 외 {}명 더'),
+('mod-dungeon-clear', 325, 'frFR', ' +{} de plus'),
+('mod-dungeon-clear', 325, 'deDE', ' +{} weitere'),
+('mod-dungeon-clear', 325, 'esES', ' +{} más'),
+('mod-dungeon-clear', 325, 'esMX', ' +{} más'),
+('mod-dungeon-clear', 325, 'ruRU', ' +{} ещё'),
+('mod-dungeon-clear', 325, 'zhCN', ' 还有{}人'),
+('mod-dungeon-clear', 325, 'zhTW', ' 還有{}人');
+INSERT INTO `module_string_locale` (`module`, `id`, `locale`, `string`) VALUES
+('mod-dungeon-clear', 326, 'koKR', '사거리 밖'),
+('mod-dungeon-clear', 326, 'frFR', 'hors de portée'),
+('mod-dungeon-clear', 326, 'deDE', 'außer Reichweite'),
+('mod-dungeon-clear', 326, 'esES', 'fuera de rango'),
+('mod-dungeon-clear', 326, 'esMX', 'fuera de rango'),
+('mod-dungeon-clear', 326, 'ruRU', 'вне зоны действия'),
+('mod-dungeon-clear', 326, 'zhCN', '超出范围'),
+('mod-dungeon-clear', 326, 'zhTW', '超出範圍');
+INSERT INTO `module_string_locale` (`module`, `id`, `locale`, `string`) VALUES
+('mod-dungeon-clear', 327, 'koKR', '낮은 생명력'),
+('mod-dungeon-clear', 327, 'frFR', 'PV faibles'),
+('mod-dungeon-clear', 327, 'deDE', 'wenig HP'),
+('mod-dungeon-clear', 327, 'esES', 'vida baja'),
+('mod-dungeon-clear', 327, 'esMX', 'vida baja'),
+('mod-dungeon-clear', 327, 'ruRU', 'низкое ОЗ'),
+('mod-dungeon-clear', 327, 'zhCN', '生命值低'),
+('mod-dungeon-clear', 327, 'zhTW', '生命值低');
+INSERT INTO `module_string_locale` (`module`, `id`, `locale`, `string`) VALUES
+('mod-dungeon-clear', 328, 'koKR', '낮은 마나'),
+('mod-dungeon-clear', 328, 'frFR', 'mana faible'),
+('mod-dungeon-clear', 328, 'deDE', 'wenig Mana'),
+('mod-dungeon-clear', 328, 'esES', 'maná bajo'),
+('mod-dungeon-clear', 328, 'esMX', 'maná bajo'),
+('mod-dungeon-clear', 328, 'ruRU', 'низкая мана'),
+('mod-dungeon-clear', 328, 'zhCN', '法力值低'),
+('mod-dungeon-clear', 328, 'zhTW', '法力值低');
+INSERT INTO `module_string_locale` (`module`, `id`, `locale`, `string`) VALUES
+('mod-dungeon-clear', 329, 'koKR', '생명력 {}%'),
+('mod-dungeon-clear', 329, 'frFR', 'PV {}%'),
+('mod-dungeon-clear', 329, 'deDE', 'HP {}%'),
+('mod-dungeon-clear', 329, 'esES', 'vida {}%'),
+('mod-dungeon-clear', 329, 'esMX', 'vida {}%'),
+('mod-dungeon-clear', 329, 'ruRU', 'ОЗ {}%'),
+('mod-dungeon-clear', 329, 'zhCN', '生命值 {}%'),
+('mod-dungeon-clear', 329, 'zhTW', '生命值 {}%');
+INSERT INTO `module_string_locale` (`module`, `id`, `locale`, `string`) VALUES
+('mod-dungeon-clear', 330, 'koKR', '마나 {}%'),
+('mod-dungeon-clear', 330, 'frFR', 'mana {}%'),
+('mod-dungeon-clear', 330, 'deDE', 'Mana {}%'),
+('mod-dungeon-clear', 330, 'esES', 'maná {}%'),
+('mod-dungeon-clear', 330, 'esMX', 'maná {}%'),
+('mod-dungeon-clear', 330, 'ruRU', 'мана {}%'),
+('mod-dungeon-clear', 330, 'zhCN', '法力值 {}%'),
+('mod-dungeon-clear', 330, 'zhTW', '法力值 {}%');
+INSERT INTO `module_string_locale` (`module`, `id`, `locale`, `string`) VALUES
+('mod-dungeon-clear', 331, 'koKR', '스마트 휴식: {}{}을(를) 기다리는 중.'),
+('mod-dungeon-clear', 331, 'frFR', 'Récupération intelligente : j\'attends {}{}.'),
+('mod-dungeon-clear', 331, 'deDE', 'Smarte Rast: warte auf {}{}.'),
+('mod-dungeon-clear', 331, 'esES', 'Descanso inteligente: esperando a {}{}.'),
+('mod-dungeon-clear', 331, 'esMX', 'Descanso inteligente: esperando a {}{}.'),
+('mod-dungeon-clear', 331, 'ruRU', 'Умный отдых: ожидаю {}{}.'),
+('mod-dungeon-clear', 331, 'zhCN', '智能休整：等待 {}{}。'),
+('mod-dungeon-clear', 331, 'zhTW', '智慧休整：等待 {}{}。');
+INSERT INTO `module_string_locale` (`module`, `id`, `locale`, `string`) VALUES
+('mod-dungeon-clear', 332, 'koKR', '{}{}이(가) 약탈 중'),
+('mod-dungeon-clear', 332, 'frFR', '{}{} fouille'),
+('mod-dungeon-clear', 332, 'deDE', '{}{} plündert'),
+('mod-dungeon-clear', 332, 'esES', '{}{} está desvalijando'),
+('mod-dungeon-clear', 332, 'esMX', '{}{} está desvalijando'),
+('mod-dungeon-clear', 332, 'ruRU', '{}{} занимается добычей'),
+('mod-dungeon-clear', 332, 'zhCN', '{}{}正在拾取'),
+('mod-dungeon-clear', 332, 'zhTW', '{}{}正在拾取');
+INSERT INTO `module_string_locale` (`module`, `id`, `locale`, `string`) VALUES
+('mod-dungeon-clear', 333, 'koKR', '쓰러진 파티원을 복구하는 중.'),
+('mod-dungeon-clear', 333, 'frFR', 'Je récupère un membre du groupe tombé.'),
+('mod-dungeon-clear', 333, 'deDE', 'Ich hole ein gefallenes Gruppenmitglied zurück.'),
+('mod-dungeon-clear', 333, 'esES', 'Recuperando a un miembro del grupo caído.'),
+('mod-dungeon-clear', 333, 'esMX', 'Recuperando a un miembro del grupo caído.'),
+('mod-dungeon-clear', 333, 'ruRU', 'Возвращаю к жизни павшего члена группы.'),
+('mod-dungeon-clear', 333, 'zhCN', '正在恢复倒下的队友。'),
+('mod-dungeon-clear', 333, 'zhTW', '正在復甦倒下的隊友。');
+INSERT INTO `module_string_locale` (`module`, `id`, `locale`, `string`) VALUES
+('mod-dungeon-clear', 334, 'koKR', '이 던전 정리의 리더가 아닙니다.'),
+('mod-dungeon-clear', 334, 'frFR', 'Vous n\'êtes pas le leader de ce nettoyage de donjon.'),
+('mod-dungeon-clear', 334, 'deDE', 'Du bist nicht der Anführer dieses Dungeon-Clears.'),
+('mod-dungeon-clear', 334, 'esES', 'No eres el líder de esta limpieza de mazmorra.'),
+('mod-dungeon-clear', 334, 'esMX', 'No eres el líder de esta limpieza de mazmorra.'),
+('mod-dungeon-clear', 334, 'ruRU', 'Вы не лидер этой зачистки подземелья.'),
+('mod-dungeon-clear', 334, 'zhCN', '你不是这次清本的队长。'),
+('mod-dungeon-clear', 334, 'zhTW', '你不是這次清本的隊長。');
+INSERT INTO `module_string_locale` (`module`, `id`, `locale`, `string`) VALUES
+('mod-dungeon-clear', 335, 'koKR', '생물 {}은(는) 이 인스턴스의 우두머리가 아닙니다.'),
+('mod-dungeon-clear', 335, 'frFR', 'La créature {} n\'est pas un boss de cette instance.'),
+('mod-dungeon-clear', 335, 'deDE', 'Die Kreatur {} ist kein Boss in dieser Instanz.'),
+('mod-dungeon-clear', 335, 'esES', 'La criatura {} no es un jefe de esta mazmorra.'),
+('mod-dungeon-clear', 335, 'esMX', 'La criatura {} no es un jefe de esta mazmorra.'),
+('mod-dungeon-clear', 335, 'ruRU', 'Существо {} не является боссом этого подземелья.'),
+('mod-dungeon-clear', 335, 'zhCN', '生物 {} 不是这个副本中的首领。'),
+('mod-dungeon-clear', 335, 'zhTW', '生物 {} 不是這個副本中的首領。');
+INSERT INTO `module_string_locale` (`module`, `id`, `locale`, `string`) VALUES
+('mod-dungeon-clear', 336, 'koKR', 'pull에는 \'off\', \'on\' 또는 \'dynamic\'이 필요합니다.'),
+('mod-dungeon-clear', 336, 'frFR', 'pull exige \'off\', \'on\' ou \'dynamic\'.'),
+('mod-dungeon-clear', 336, 'deDE', 'pull verlangt \'off\', \'on\' oder \'dynamic\'.'),
+('mod-dungeon-clear', 336, 'esES', 'pull requiere \'off\', \'on\' o \'dynamic\'.'),
+('mod-dungeon-clear', 336, 'esMX', 'pull requiere \'off\', \'on\' o \'dynamic\'.'),
+('mod-dungeon-clear', 336, 'ruRU', 'для pull требуется \'off\', \'on\' или \'dynamic\'.'),
+('mod-dungeon-clear', 336, 'zhCN', 'pull 需要 \'off\'、\'on\' 或 \'dynamic\'。'),
+('mod-dungeon-clear', 336, 'zhTW', 'pull 需要 \'off\'、\'on\' 或 \'dynamic\'。');
+INSERT INTO `module_string_locale` (`module`, `id`, `locale`, `string`) VALUES
+('mod-dungeon-clear', 337, 'koKR', '알 수 없는 설정'),
+('mod-dungeon-clear', 337, 'frFR', 'réglage inconnu'),
+('mod-dungeon-clear', 337, 'deDE', 'unbekannte Einstellung'),
+('mod-dungeon-clear', 337, 'esES', 'ajuste desconocido'),
+('mod-dungeon-clear', 337, 'esMX', 'ajuste desconocido'),
+('mod-dungeon-clear', 337, 'ruRU', 'неизвестная настройка'),
+('mod-dungeon-clear', 337, 'zhCN', '未知设置'),
+('mod-dungeon-clear', 337, 'zhTW', '未知設定');
+INSERT INTO `module_string_locale` (`module`, `id`, `locale`, `string`) VALUES
+('mod-dungeon-clear', 338, 'koKR', '조정할 수 없는 설정'),
+('mod-dungeon-clear', 338, 'frFR', 'réglage non modifiable'),
+('mod-dungeon-clear', 338, 'deDE', 'Einstellung nicht änderbar'),
+('mod-dungeon-clear', 338, 'esES', 'ajuste no modificable'),
+('mod-dungeon-clear', 338, 'esMX', 'ajuste no modificable'),
+('mod-dungeon-clear', 338, 'ruRU', 'настройка недоступна для изменения'),
+('mod-dungeon-clear', 338, 'zhCN', '该设置不可修改'),
+('mod-dungeon-clear', 338, 'zhTW', '該設定不可修改');
+INSERT INTO `module_string_locale` (`module`, `id`, `locale`, `string`) VALUES
+('mod-dungeon-clear', 339, 'koKR', '진행 중인 던전 정리가 없습니다.'),
+('mod-dungeon-clear', 339, 'frFR', 'Aucun nettoyage de donjon en cours.'),
+('mod-dungeon-clear', 339, 'deDE', 'Kein aktiver Dungeon-Clear.'),
+('mod-dungeon-clear', 339, 'esES', 'No hay limpieza de mazmorra activa.'),
+('mod-dungeon-clear', 339, 'esMX', 'No hay limpieza de mazmorra activa.'),
+('mod-dungeon-clear', 339, 'ruRU', 'Нет активной зачистки подземелья.'),
+('mod-dungeon-clear', 339, 'zhCN', '没有进行中的清本。'),
+('mod-dungeon-clear', 339, 'zhTW', '沒有進行中的清本。');

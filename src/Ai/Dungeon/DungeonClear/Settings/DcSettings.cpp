@@ -4,6 +4,9 @@
 
 #include "Ai/Dungeon/DungeonClear/Settings/DcSettings.h"
 
+#include "Ai/Dungeon/DungeonClear/Util/DcLoc.h"
+#include "Ai/Dungeon/DungeonClear/Util/DcLocStrings.h"
+
 #include <algorithm>
 #include <array>
 #include <atomic>
@@ -428,19 +431,19 @@ namespace DcSettings
         if (!d)
         {
             if (err)
-                *err = "unknown setting";
+                *err = DcLoc::Str(nullptr, DcLocString::SettingUnknownGeneric);
             return false;
         }
         if (!d->playerFacing)
         {
             if (err)
-                *err = "setting is not overridable";
+                *err = DcLoc::Str(nullptr, DcLocString::SettingNotOverridable);
             return false;
         }
         if (runOwner.IsEmpty())
         {
             if (err)
-                *err = "no active dungeon run";
+                *err = DcLoc::Str(nullptr, DcLocString::SettingNoActiveRun);
             return false;
         }
 

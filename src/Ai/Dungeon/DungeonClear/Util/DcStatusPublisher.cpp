@@ -349,7 +349,7 @@ std::string DcStatusPublisher::BuildStatusPayload(PlayerbotAI* botAI)
         {
             stateStr = "resting";
             std::string const who = DcRezRecovery::DescribeWait(bot);
-            detail = who.empty() ? "Recovering a fallen party member." : who;
+            detail = who.empty() ? DcLoc::Str(bot, DcLocString::RecoveringFallen) : who;
         }
         else if (AI_VALUE(bool, DcKey::Stock::HasAvailableLoot) || AI_VALUE(bool, DcKey::Stock::CanLoot) ||
                  DcPartyState::IsAnyPartyMemberLooting(bot))

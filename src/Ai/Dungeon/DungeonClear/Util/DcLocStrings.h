@@ -263,6 +263,26 @@ namespace DcLocString
         MoveNotProgressing = 321,       // %s boss
         NoNavigableRoute = 322,         // pathfinder failure fallback
         EventCantProgressStalled = 323, // %s event name (Fix-L04)
+
+        // ==== panel wait phrases (DcPartyState / DcSmartRest describe) ====
+        WaitingOn = 324,                // %s names, %u extra count
+        PlusMore = 325,                 // %u extra count
+        ReasonOutOfRange = 326,
+        ReasonLowHp = 327,
+        ReasonLowMana = 328,
+        ReasonHpPct = 329,              // %u percent
+        ReasonManaPct = 330,            // %u percent
+        SmartRestWaitingOn = 331,       // %s names, %u extra count
+        LootingTag = 332,               // %s names, %u extra count
+        RecoveringFallen = 333,
+
+        // ==== addon panel errors (DungeonClearAddonHook / DcSettings) ====
+        NotRunOwnerPanel = 334,
+        CreatureNotBossHere = 335,      // %s entry as typed
+        PullModeArgRequired = 336,
+        SettingUnknownGeneric = 337,
+        SettingNotOverridable = 338,
+        SettingNoActiveRun = 339,
     };
 }
 

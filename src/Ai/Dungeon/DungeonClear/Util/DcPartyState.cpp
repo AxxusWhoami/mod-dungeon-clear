@@ -5,6 +5,9 @@
 
 #include "DcPartyState.h"
 
+#include "Ai/Dungeon/DungeonClear/Util/DcLoc.h"
+#include "Ai/Dungeon/DungeonClear/Util/DcLocStrings.h"
+
 #include "DcTickMemo.h"
 #include "DungeonClearMath.h"
 #include "DungeonClearTuning.h"
@@ -581,9 +584,9 @@ std::string DcPartyState::DescribePartyNotReady(Player* bot,
             ((spreadAnchor ? member->GetDistance(*spreadAnchor)
                            : bot->GetDistance(member)) > maxSpread ||
              (maxTankGap > 0.0f && bot->GetDistance(member) > maxTankGap)))
-            reason = "out of range";
+            reason = DcLoc::Str(bot, DcLocString::ReasonOutOfRange);
         else if (member->GetHealthPct() < minHpPct)
-            reason = "low HP";
+            reason = DcLoc::Str(bot, DcLocString::ReasonLowHp);
         else if (member->getPowerType() == POWER_MANA)
         {
             uint32 const maxMp = member->GetMaxPower(POWER_MANA);
@@ -591,7 +594,7 @@ std::string DcPartyState::DescribePartyNotReady(Player* bot,
             {
                 float const mpPct = 100.0f * float(member->GetPower(POWER_MANA)) / float(maxMp);
                 if (mpPct < minMpPct)
-                    reason = "low mana";
+                    reason = DcLoc::Str(bot, DcLocString::ReasonLowMana);
             }
         }
 
@@ -607,16 +610,15 @@ std::string DcPartyState::DescribePartyNotReady(Player* bot,
     if (parts.empty())
         return "";
 
-    std::string out = "Waiting on ";
+    std::string names;
     for (size_t i = 0; i < parts.size(); ++i)
     {
         if (i)
-            out += ", ";
-        out += parts[i];
+            names += ", ";
+        names += parts[i];
     }
-    if (extra)
-        out += " +" + std::to_string(extra) + " more";
-    return out;
+    std::string const extraStr = extra ? DcLoc::Fmt(bot, DcLocString::PlusMore, extra) : std::string();
+    return DcLoc::Fmt(bot, DcLocString::WaitingOn, names, extraStr);
 }
 std::string DcPartyState::DescribePartyLooting(Player* bot)
 {
@@ -658,15 +660,13 @@ std::string DcPartyState::DescribePartyLooting(Player* bot)
     if (names.empty())
         return "";
 
-    std::string out;
+    std::string list;
     for (size_t i = 0; i < names.size(); ++i)
     {
         if (i)
-            out += ", ";
-        out += names[i];
+            list += ", ";
+        list += names[i];
     }
-    if (extra)
-        out += " +" + std::to_string(extra) + " more";
-    out += " looting";
-    return out;
+    std::string const extraStr = extra ? DcLoc::Fmt(bot, DcLocString::PlusMore, extra) : std::string();
+    return DcLoc::Fmt(bot, DcLocString::LootingTag, list, extraStr);
 }

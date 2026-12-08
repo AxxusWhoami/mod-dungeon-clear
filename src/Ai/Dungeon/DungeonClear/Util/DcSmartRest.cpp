@@ -5,6 +5,9 @@
 
 #include "DcSmartRest.h"
 
+#include "Ai/Dungeon/DungeonClear/Util/DcLoc.h"
+#include "Ai/Dungeon/DungeonClear/Util/DcLocStrings.h"
+
 #include "DcSmartRestDecision.h"
 #include "DungeonClearTuning.h"
 #include "Ai/Dungeon/DungeonClear/Data/DungeonBossInfo.h"
@@ -206,9 +209,9 @@ namespace DcSmartRest
 
             std::string reason;
             if (m.hpPct < DcSmartRestDecision::HpReleaseBar(m, in))
-                reason = "hp " + std::to_string(static_cast<int>(m.hpPct)) + "%";
+                reason = DcLoc::Fmt(leader, DcLocString::ReasonHpPct, static_cast<int>(m.hpPct));
             else
-                reason = "mana " + std::to_string(static_cast<int>(m.manaPct)) + "%";
+                reason = DcLoc::Fmt(leader, DcLocString::ReasonManaPct, static_cast<int>(m.manaPct));
 
             if (parts.size() < MAX_NAMED)
                 parts.push_back(players[i]->GetName() + " (" + reason + ")");
@@ -219,15 +222,14 @@ namespace DcSmartRest
         if (parts.empty())
             return "";
 
-        std::string out = "Smart Rest: waiting on ";
+        std::string names;
         for (size_t i = 0; i < parts.size(); ++i)
         {
             if (i)
-                out += ", ";
-            out += parts[i];
+                names += ", ";
+            names += parts[i];
         }
-        if (extra)
-            out += " +" + std::to_string(extra) + " more";
-        return out;
+        std::string const extraStr = extra ? DcLoc::Fmt(leader, DcLocString::PlusMore, extra) : std::string();
+        return DcLoc::Fmt(leader, DcLocString::SmartRestWaitingOn, names, extraStr);
     }
 }
